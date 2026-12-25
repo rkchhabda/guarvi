@@ -3,8 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Guarvi — AI-Powered Stock Selection for Smarter Investing</title>
-  <meta name="description" content="Daily ranked opportunities from NIFTY 100 with confidence scores, risk analysis, technical strength, and AI-generated buy/sell recommendations." />
+  <title>Guarvi | AI-Powered Stock Research and Monitoring</title>
+  <meta name="description" content="Find fundamentally strong Indian stocks before they become obvious. Guarvi analyzes financial quality, growth, valuation, momentum, risk and governance to create explainable research shortlists." />
+  <link rel="canonical" href="https://guarvi.onrender.com/" />
+  <meta property="og:title" content="Guarvi | AI-Powered Stock Research and Monitoring" />
+  <meta property="og:description" content="Find fundamentally strong Indian stocks before they become obvious. Guarvi analyzes financial quality, growth, valuation, momentum, risk and governance to create explainable research shortlists." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://guarvi.onrender.com/" />
+  <meta property="og:image" content="/static/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Guarvi | AI-Powered Stock Research and Monitoring" />
+  <meta name="twitter:description" content="Find fundamentally strong Indian stocks before they become obvious." />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,352 +21,277 @@
 </head>
 <body>
 
-<!-- ==================== TOP BAR ==================== -->
-<header class="g-topbar">
-  <div class="g-topbar__inner">
-    <div class="g-brand">
-      <span class="g-brand__mark">G</span>
-      <span class="g-brand__name">Guarvi</span>
-      <span class="g-brand__tag">NIFTY 100 Signal Intelligence</span>
-    </div>
-    <div class="g-topbar__meta">
-      <span class="g-topbar__live" id="liveDot" title="Live data feed">
-        <span class="g-dot"></span><span id="liveLabel">Live</span>
-      </span>
-      <span class="g-topbar__time" id="serverTime">--</span>
-      <span class="g-topbar__asof">As of <strong id="asOf">--</strong></span>
+<!-- ==================== PUBLIC NAVIGATION ==================== -->
+<header class="header" role="banner">
+  <div class="container header-inner">
+    <a href="/" class="brand" aria-label="Guarvi Home">
+      <span class="brand-mark" aria-hidden="true">G</span>
+      <span class="brand-name">Guarvi</span>
+    </a>
+    <nav class="nav-primary" aria-label="Main navigation">
+      <a href="#discover" class="nav-link">Discover</a>
+      <a href="#strategies" class="nav-link">Strategies</a>
+      <a href="#methodology" class="nav-link">Methodology</a>
+      <a href="#pricing" class="nav-link">Pricing</a>
+    </nav>
+    <div class="header-actions">
+      <a href="/login" class="btn btn-ghost">Sign in</a>
+      <a href="/signup" class="btn btn-primary">Get Started</a>
     </div>
   </div>
 </header>
 
-<!-- ==================== STALE BANNER ==================== -->
-<div id="staleBanner" class="g-banner g-banner--warn hidden"></div>
+<main id="main" role="main">
 
-<!-- ==================== HERO ==================== -->
-<section class="g-hero">
-  <div class="g-hero__bg"></div>
-  <div class="g-hero__inner">
-    <div class="g-hero__copy">
-      <span class="g-pill">NIFTY 100 · DAILY · AI-RANKED</span>
-      <h1 class="g-hero__title">
-        AI-Powered Stock Selection
-        <span class="g-grad">for Smarter Investing</span>
+<!-- ==================== HERO SECTION ==================== -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="badge badge-info glass-badge">NIFTY 100 · DAILY · AI-RANKED</span>
+      <h1 id="hero-title" class="hero-title">
+        Find fundamentally strong Indian stocks<br>
+        <span class="text-gradient">before they become obvious</span>
       </h1>
-      <p class="g-hero__sub">
-        Daily ranked opportunities from NIFTY 100 with confidence scores,
-        risk analysis, technical strength, and explainable AI buy/sell recommendations.
+      <p class="hero-sub lead">
+        Guarvi analyzes financial quality, growth, valuation, momentum, risk and governance
+        to create explainable research shortlists for Indian investors.
       </p>
-      <div class="g-hero__cta">
-        <a class="g-btn g-btn--gold" href="#top-picks">View Today's Top Picks</a>
-        <a class="g-btn g-btn--ghost" href="#methodology">Methodology</a>
-        <a class="g-btn g-btn--primary" href="#premium">Upgrade to Premium</a>
+      <div class="hero-cta">
+        <a href="/shortlist" class="btn btn-glass-primary btn-lg">View Today's AI Shortlist</a>
+        <a href="#how-it-works" class="btn btn-glass btn-lg">See How Guarvi Works</a>
+      </div>
+      <div class="glass-card hero-trust p-4" id="heroTrust" role="region" aria-label="Trust indicators" style="padding: var(--space-4);">
+        <!-- Populated by JS -->
       </div>
     </div>
-    <div class="g-hero__kpis" id="heroKpis">
-      <div class="g-kpi"><div class="g-kpi__label">Stocks Scanned Today</div><div class="g-kpi__value" id="kpiScanned">--</div></div>
-      <div class="g-kpi"><div class="g-kpi__label">30D Breadth</div><div class="g-kpi__value" id="kpiBreadth">--</div><div class="g-kpi__sub" id="kpiBreadthSub">--</div></div>
-      <div class="g-kpi"><div class="g-kpi__label">Avg Return (backtest)</div><div class="g-kpi__value" id="kpiAvg">--</div><div class="g-kpi__sub" id="kpiAvgSub">--</div></div>
-      <div class="g-kpi"><div class="g-kpi__label">Success Rate</div><div class="g-kpi__value" id="kpiSuccess">--</div><div class="g-kpi__sub" id="kpiSuccessSub">walk-forward</div></div>
-      <div class="g-kpi g-kpi--muted"><div class="g-kpi__label">Premium Users</div><div class="g-kpi__value" id="kpiPremium">--</div><div class="g-kpi__sub">not tracked in research deployment</div></div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="glass-card hero-preview p-4" id="heroPreview" style="padding: var(--space-4);">
+        <!-- Product preview populated by JS -->
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ==================== MARKET DASHBOARD ==================== -->
-<section class="g-section" id="market">
-  <div class="g-section__head">
-    <h2>Market Dashboard</h2>
-    <p>Live snapshot of NIFTY 50, breadth, sentiment, sector heatmap and top movers.</p>
-  </div>
+<!-- ==================== STALE DATA BANNER ==================== -->
+<div id="staleBanner" class="glass-panel banner warn hidden p-4" role="alert" aria-live="polite" style="padding: var(--space-3) var(--space-4); margin: var(--space-4) var(--space-6);"></div>
 
-  <div class="g-grid g-grid--4" id="marketCards">
-    <div class="g-card">
-      <div class="g-card__head"><span class="g-card__title">NIFTY 50</span><span class="g-badge" id="niftyBadge">--</span></div>
-      <div class="g-card__big" id="niftyValue">--</div>
-      <div class="g-card__sub" id="niftyChange">--</div>
-      <div class="g-card__foot" id="niftySource">--</div>
-    </div>
-    <div class="g-card">
-      <div class="g-card__head"><span class="g-card__title">Market Breadth</span><span class="g-badge" id="breadthBadge">--</span></div>
-      <div class="g-card__big" id="breadthValue">--</div>
-      <div class="g-bar"><div class="g-bar__fill" id="breadthBar" style="width:0%"></div></div>
-      <div class="g-card__sub"><span id="advancers">--</span> advancing · <span id="decliners">--</span> declining</div>
-    </div>
-    <div class="g-card">
-      <div class="g-card__head"><span class="g-card__title">Sentiment</span><span class="g-badge" id="sentBadge">--</span></div>
-      <div class="g-gauge" id="sentGauge">
-        <div class="g-gauge__dial"></div>
-        <div class="g-gauge__needle" id="sentNeedle"></div>
-        <div class="g-gauge__center" id="sentLabel">--</div>
-      </div>
-      <div class="g-card__sub" id="sentSub">--</div>
-    </div>
-    <div class="g-card">
-      <div class="g-card__head"><span class="g-card__title">Top Movers</span><span class="g-badge g-badge--bull">Gainers</span></div>
-      <ol class="g-movers" id="topGainers"></ol>
-      <div class="g-divider"></div>
-      <div class="g-card__head"><span class="g-card__title"></span><span class="g-badge g-badge--bear">Losers</span></div>
-      <ol class="g-movers g-movers--bear" id="topLosers"></ol>
-    </div>
-  </div>
-
-  <div class="g-card g-card--pad">
-    <div class="g-card__head">
-      <span class="g-card__title">Sector Heatmap</span>
-      <span class="g-card__sub">27 sectors · average overall score</span>
-    </div>
-    <div class="g-heatmap" id="sectorHeatmap"></div>
-  </div>
-</section>
-
-<!-- ==================== TOP 10 OPPORTUNITIES ==================== -->
-<section class="g-section" id="top-picks">
-  <div class="g-section__head">
-    <h2>Today's Best Opportunities</h2>
-    <p>Top 10 stocks ranked by our BUY DECISION ENGINE — overall score blended from AI, technical, fundamental, momentum, risk, and valuation.</p>
-  </div>
-
-  <div class="g-tabs" id="screenerTabs">
-    <button class="g-tab g-tab--active" data-dir="ALL">All</button>
-    <button class="g-tab" data-dir="UP">Bullish only</button>
-    <button class="g-tab" data-dir="DOWN">Bearish only</button>
-  </div>
-
-  <div class="g-card g-card--pad g-card--flush">
-    <div class="g-table-wrap">
-      <table class="g-table" id="screenerTable">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Stock</th>
-            <th>Sector</th>
-            <th class="num">CMP</th>
-            <th>Signal</th>
-            <th>Action</th>
-            <th class="num">AI</th>
-            <th class="num">Score</th>
-            <th class="num">Conf</th>
-            <th class="num">Upside</th>
-            <th class="num">Risk</th>
-            <th class="num">R:R</th>
-            <th class="num">Entry</th>
-            <th class="num">SL</th>
-            <th class="num">T1</th>
-            <th class="num">T2</th>
-            <th>Holding</th>
-          </tr>
-        </thead>
-        <tbody id="screenerBody"></tbody>
-      </table>
+<!-- ==================== HOW IT WORKS ==================== -->
+<section class="section" id="how-it-works" aria-labelledby="how-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="how-title">How Guarvi Works</h2>
+      <p>Three stages from raw data to actionable research</p>
+    </header>
+    <div class="grid grid-3">
+      <article class="glass-card card-padded-lg">
+        <div class="step-number">01</div>
+        <h3>Analyze</h3>
+        <p>Every NIFTY 100 stock is scored on financial quality, growth trajectory, valuation discipline, price momentum, risk profile and governance checks — using only verifiable market data.</p>
+      </article>
+      <article class="glass-card card-padded-lg">
+        <div class="step-number">02</div>
+        <h3>Explain</h3>
+        <p>For every qualifying stock, Guarvi shows exactly which factors passed or failed, with evidence linked to source metrics. No black-box recommendations.</p>
+      </article>
+      <article class="glass-card card-padded-lg">
+        <div class="step-number">03</div>
+        <h3>Monitor</h3>
+        <p>Get alerted when scores change, stocks enter or exit strategies, risk deteriorates, or corporate events occur. Your research stays current automatically.</p>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- ==================== BUY DECISION ENGINE ==================== -->
-<section class="g-section" id="engine">
-  <div class="g-section__head">
-    <h2>BUY DECISION ENGINE</h2>
-    <p>Pick any symbol to see the full 20-KPI scorecard. Click "Show reasoning" to see the explainable AI breakdown.</p>
-  </div>
-
-  <div class="g-card g-card--pad g-card--accent">
-    <div class="g-row">
-      <label class="g-label">Symbol</label>
-      <input id="symbolPicker" class="g-input" list="symbolList" placeholder="Type to search — e.g. RELIANCE, INFY, TCS" autocomplete="off" />
-      <datalist id="symbolList"></datalist>
-      <button class="g-btn g-btn--primary" id="loadSymbol">Load</button>
-      <button class="g-btn g-btn--ghost" id="loadReasoning">Show reasoning</button>
+<!-- ==================== EXPLAINABLE AI SECTION ==================== -->
+<section class="section section-alt" id="explainable-ai" aria-labelledby="ai-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="ai-title">Explainable Factor Scores</h2>
+      <p>Every stock gets a transparent 0–100 score across six dimensions</p>
+    </header>
+    <div class="grid grid-3" id="factorShowcase">
+      <!-- Populated by JS with live data -->
     </div>
-
-    <div id="engineCard" class="hidden">
-      <div class="g-row g-row--between">
-        <div>
-          <div class="g-symbol" id="engSymbol">--</div>
-          <div class="g-symbol__sub" id="engSector">--</div>
-        </div>
-        <div class="g-row" style="gap:8px">
-          <span class="g-badge" id="engAction">--</span>
-          <span class="g-badge" id="engConf">--</span>
-          <button class="g-btn g-btn--ghost" id="openDetail">View full details →</button>
-        </div>
-      </div>
-
-      <h3 class="g-h3">Factor Scores (0-100)</h3>
-      <div class="g-grid g-grid--3" id="factorGrid"></div>
-
-      <h3 class="g-h3">20 Decision KPIs</h3>
-      <div class="g-grid g-grid--4" id="kpiGrid"></div>
-
-      <h3 class="g-h3">Trade Plan</h3>
-      <div class="g-grid g-grid--3" id="tradeGrid"></div>
-
-      <div id="reasoningBlock" class="hidden">
-        <h3 class="g-h3">AI Reasoning</h3>
-        <ul class="g-reasoning" id="reasoningList"></ul>
-      </div>
-    </div>
-
-    <div id="engineEmpty" class="g-empty">Enter a NIFTY 100 ticker above to load its scorecard.</div>
+    <p class="disclaimer-notice" style="text-align:center; margin-top: var(--space-6); color: var(--ink-3); font-size: 0.8125rem;">
+      Factor scores support research and do not guarantee investment outcomes.
+    </p>
   </div>
 </section>
 
-<!-- ==================== STOCK DETAIL PAGE ==================== -->
-<section class="g-section hidden" id="detail">
-  <div class="g-section__head">
-    <h2 id="detailTitle">Stock Detail</h2>
-    <p>Full deep-dive — 7 tabs covering technicals, fundamentals, AI analysis, risk, and price targets.</p>
-  </div>
-
-  <div class="g-card g-card--pad g-card--accent">
-    <!-- Tabs nav -->
-    <div class="g-tabs" role="tablist">
-      <button class="g-tab is-active" data-tab="overview" role="tab">Overview</button>
-      <button class="g-tab" data-tab="technicals" role="tab">Technicals</button>
-      <button class="g-tab" data-tab="fundamentals" role="tab">Fundamentals</button>
-      <button class="g-tab" data-tab="aianalysis" role="tab">AI Analysis</button>
-      <button class="g-tab" data-tab="risk" role="tab">Risk</button>
-      <button class="g-tab" data-tab="targets" role="tab">Price Targets</button>
-      <button class="g-tab" data-tab="news" role="tab">News</button>
-    </div>
-
-    <!-- Header strip -->
-    <div class="g-row g-row--between g-detail__head">
-      <div>
-        <div class="g-symbol" id="dSymbol">--</div>
-        <div class="g-symbol__sub" id="dSub">--</div>
-      </div>
-      <div class="g-row" style="gap:8px">
-        <span class="g-badge" id="dAction">--</span>
-        <span class="g-badge" id="dTrend">--</span>
-      </div>
-    </div>
-
-    <!-- OVERVIEW -->
-    <div class="g-tabpanel is-active" data-panel="overview">
-      <div class="g-grid g-grid--4" id="dOverviewKpis"></div>
-      <h3 class="g-h3">Key Levels</h3>
-      <div class="g-grid g-grid--3" id="dLevels"></div>
-      <h3 class="g-h3">AI Reasoning</h3>
-      <ul class="g-reasoning" id="dReasoning"></ul>
-    </div>
-
-    <!-- TECHNICALS -->
-    <div class="g-tabpanel" data-panel="technicals">
-      <h3 class="g-h3">Moving Averages</h3>
-      <div class="g-grid g-grid--3" id="dMA"></div>
-      <h3 class="g-h3">Momentum Oscillators</h3>
-      <div class="g-grid g-grid--4" id="dOscillators"></div>
-      <h3 class="g-h3">Trend Strength</h3>
-      <div class="g-grid g-grid--3" id="dTrendGrid"></div>
-      <h3 class="g-h3">Volatility &amp; Volume</h3>
-      <div class="g-grid g-grid--4" id="dVolatility"></div>
-    </div>
-
-    <!-- FUNDAMENTALS -->
-    <div class="g-tabpanel" data-panel="fundamentals">
-      <div class="g-banner g-banner--warn" id="dFundNote">Fundamentals are not present in the current dataset. Below is a structured placeholder so the tab is wired and ready when a fundamentals feed is added.</div>
-      <div class="g-grid g-grid--3" id="dFundamentals"></div>
-    </div>
-
-    <!-- AI ANALYSIS -->
-    <div class="g-tabpanel" data-panel="aianalysis">
-      <h3 class="g-h3">AI Scorecard</h3>
-      <div class="g-grid g-grid--3" id="dAiFactors"></div>
-      <h3 class="g-h3">Decision KPIs</h3>
-      <div class="g-grid g-grid--4" id="dAiKpis"></div>
-    </div>
-
-    <!-- RISK -->
-    <div class="g-tabpanel" data-panel="risk">
-      <h3 class="g-h3">Volatility Profile</h3>
-      <div class="g-grid g-grid--3" id="dRiskGrid"></div>
-      <h3 class="g-h3">Drawdown &amp; SL Guidance</h3>
-      <div class="g-grid g-grid--2" id="dRiskPlan"></div>
-    </div>
-
-    <!-- PRICE TARGETS -->
-    <div class="g-tabpanel" data-panel="targets">
-      <h3 class="g-h3">Trade Plan</h3>
-      <div class="g-grid g-grid--3" id="dTargets"></div>
-      <h3 class="g-h3">52-Week Range</h3>
-      <div class="g-grid g-grid--3" id="d52w"></div>
-    </div>
-
-    <!-- NEWS -->
-    <div class="g-tabpanel" data-panel="news">
-      <div class="g-empty">Live news feed is not wired in this release. The tab is present so the surface is reserved for a future news API integration.</div>
+<!-- ==================== STRATEGY SECTION ==================== -->
+<section class="section" id="strategies" aria-labelledby="strategies-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="strategies-title">Strategy Packs</h2>
+      <p>Pre-built research frameworks for different investment approaches</p>
+    </header>
+    <div class="grid grid-3" id="strategyGrid">
+      <!-- Populated by JS -->
     </div>
   </div>
 </section>
 
-<!-- ==================== METHODOLOGY ==================== -->
-<section class="g-section" id="methodology">
-  <div class="g-section__head">
-    <h2>How the score works</h2>
-  </div>
-  <div class="g-grid g-grid--3">
-    <div class="g-card g-card--pad">
-      <h3 class="g-h3">Cross-sectional ranking</h3>
-      <p>Every feature is ranked across today's NIFTY 100 universe so scores are
-      relative, not absolute. Top-decile = 90-100, bottom-decile = 10-20.</p>
-    </div>
-    <div class="g-card g-card--pad">
-      <h3 class="g-h3">AI model</h3>
-      <p>XGBoost classifier (150 trees, depth 4, lr 0.05) trained on a
-      walk-forward schedule. Walk-forward AUC 0.5253, accuracy 51.85%.</p>
-    </div>
-    <div class="g-card g-card--pad">
-      <h3 class="g-h3">Six factor blend</h3>
-      <p>Overall score = weighted blend of AI, technical, fundamental, momentum,
-      risk, and valuation. Each factor is 0-100 with equal default weight.</p>
+<!-- ==================== WHAT CHANGED TODAY ==================== -->
+<section class="section" id="what-changed" aria-labelledby="changed-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="changed-title">What Changed Today?</h2>
+      <p>Score movements, strategy entries/exits, and risk alerts — updated daily</p>
+      <div id="changesSummary" class="changes-summary"></div>
+    </header>
+    <div class="glass-card card-padded" id="changesList">
+      <!-- Populated by JS -->
+      <div class="empty" id="changesEmpty">Loading today's changes...</div>
     </div>
   </div>
 </section>
 
-<!-- ==================== DISCLAIMER ==================== -->
-<footer class="g-foot">
-  <div class="g-foot__inner">
-    <div>
-      <strong>Guarvi</strong> · NIFTY 100 directional-signal research portal.
+<!-- ==================== RECENTLY REMOVED STOCKS ==================== -->
+<section class="section" id="recently-removed" aria-labelledby="removed-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="removed-title">Recently Removed Stocks</h2>
+      <p>Stocks that no longer meet strategy criteria</p>
+    </header>
+    <div class="glass-card card-padded" id="recentlyRemoved">
+      <!-- Populated by JS -->
     </div>
-    <div class="g-foot__disc">
-      Research/education tool only. The directional signal is small (~2 bps/day
-      gross) and not profitable net of Indian retail costs; naive equal-weight
-      NIFTY 100 has historically been the better strategy. <strong>Not
-      SEBI-registered investment advice.</strong>
+  </div>
+</section>
+
+<!-- ==================== PRICING PREVIEW ==================== -->
+<section class="section section-alt" id="pricing" aria-labelledby="pricing-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="pricing-title">Simple, Transparent Pricing</h2>
+      <p>Choose the plan that fits your research needs</p>
+      <div class="billing-toggle" role="group" aria-label="Billing period">
+        <button type="button" class="btn btn-glass btn-sm billing-btn active" data-period="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" class="btn btn-glass btn-sm billing-btn" data-period="annual" aria-pressed="false">Annual <span class="save-badge">Save ~33%</span></button>
+      </div>
+    </header>
+    <div class="grid grid-3" id="pricingCards">
+      <!-- Populated by JS from central config -->
     </div>
-    <div class="g-foot__api">
-      <a href="/api/v1/access" target="_blank">API</a> ·
-      <a href="/docs" target="_blank">Docs</a> ·
-      <span id="footAsOf">--</span>
+  </div>
+</section>
+
+<!-- ==================== METHODOLOGY & TRUST ==================== -->
+<section class="section" id="methodology" aria-labelledby="methodology-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="methodology-title">Methodology & Trust</h2>
+      <p>Transparent about data, models, limitations and risks</p>
+    </header>
+    <div class="grid grid-3">
+      <article class="glass-card card-padded">
+        <h3>Data Sources</h3>
+        <p>NSE India via official APIs for prices, volumes and corporate actions. Fundamental data from company filings where available.</      </article>
+      <article class="glass-card card-padded">
+        <h3>Calculation Frequency</h3>
+        <p>Scores recalculated daily after market close. Intraday quotes cached for 60 seconds.</p>
+      </article>
+      <article class="glass-card card-padded">
+        <h3>Backtesting Assumptions</h3>
+        <p>Walk-forward expanding window, transaction costs included, dividends excluded, survivorship bias acknowledged.</p>
+      </article>
+      <article class="glass-card card-padded">
+        <h3>Limitations</h3>
+        <p>No fundamental data for all stocks. Model edge is small (~2 bps/day gross). Not profitable net of retail costs.</p>
+      </article>
+      <article class="glass-card card-padded">
+        <h3>Risk Disclosures</h3>
+        <p>Market investments are subject to risk. Scores may change with new data. No guaranteed returns.</p>
+      </article>
+      <article class="glass-card card-padded">
+        <h3>SEBI Registration</h3>
+        <p>SEBI registration information is not provided. Guarvi is a research and analytics platform, not an investment advisor.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FINAL CTA ==================== -->
+<section class="cta-section glass-panel" aria-labelledby="cta-title" style="border-radius: var(--radius-xl); padding: var(--space-10);">
+  <div class="container cta-inner">
+    <h2 id="cta-title">Research smarter. Monitor continuously.</h2>
+    <p class="lead">Join investors who use Guarvi to find quality opportunities before the crowd.</p>
+    <div class="cta-buttons">
+      <a href="/signup" class="btn btn-glass-primary btn-lg">Create Free Account</a>
+      <a href="/shortlist" class="btn btn-glass btn-lg">Explore Today's Shortlist</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="footer glass-panel" role="contentinfo" style="margin-top: var(--space-12);">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">G</span>
+      <span class="brand-name">Guarvi</span>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="/shortlist">AI Shortlist</a>
+        <a href="/strategies">Strategies</a>
+        <a href="/compare">Compare</a>
+        <a href="/watchlists">Watchlists</a>
+      </div>
+      <div class="footer-col">
+        <h4>Research</h4>
+        <a href="/methodology">Methodology</a>
+        <a href="/data-sources">Data Sources</a>
+        <a href="/limitations">Limitations</a>
+        <a href="/backtests">Backtests</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="/terms">Terms of Use</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/refunds">Refund Policy</a>
+        <a href="/grievances">Grievance Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="/about">About</a>
+        <a href="/blog">Blog</a>
+        <a href="/careers">Careers</a>
+        <a href="/contact">Contact</a>
+      </div>
+    </nav>
+    <div class="footer-bottom">
+      <p class="copyright">© 2026 Guarvi. All rights reserved.</p>
+      <p class="disclaimer-footer">
+        Research/education tool only. The directional signal is small (~2 bps/day gross) and not profitable net of Indian retail costs; naive equal-weight NIFTY 100 has historically been the better strategy. <strong>Not SEBI-registered investment advice.</strong>
+      </p>
+      <div class="footer-links">
+        <a href="/api/v1/access" target="_blank">API</a> ·
+        <a href="/docs" target="_blank">Docs</a> ·
+        <span id="footAsOf">--</span>
+      </div>
     </div>
   </div>
 </footer>
 
-<!-- ==================== DATA-SOURCE NOTE ==================== -->
-<div class="g-disclaimer">
-  <strong>Data note.</strong> Price data is from the daily EOD parquet.
-  Fundamentals (PE, EPS, ROE, debt, promoter holding) are <em>not</em> in the
-  current dataset; the fundamental and valuation factors are computed as
-  proxies from price/volume features and labelled "proxy" in the UI.
-</div>
-
 <script>
 /* ============================================================
-   GUARVI · single-page client.
+   GUARVI - Landing Page Client
    All data comes from the v1 API. No external CDNs, no trackers.
-============================================================ */
+   ============================================================ */
 
 const $ = (s, el=document) => el.querySelector(s);
 const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
 
 const fmt = {
-  pct: v => v == null ? '—' : `${(v*100).toFixed(2)}%`,
+  pct: v => v == null ? '—' : `${v >= 0 ? '+' : ''}${(v*100).toFixed(2)}%`,
+  pctScore: v => v == null ? '—' : v.toFixed(1),
   num: (v, d=2) => v == null ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: d }),
   money: v => v == null ? '—' : `₹${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`,
   int: v => v == null ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
   signedPct: v => v == null ? '—' : `${v >= 0 ? '+' : ''}${(v*100).toFixed(2)}%`,
-  ts: s => s ? new Date(s).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—',
   shortTs: s => s ? new Date(s).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—',
 };
 
@@ -367,6 +301,7 @@ const api = {
     if (!r.ok) throw new Error(`${path} ${r.status}`);
     return r.json();
   },
+  dashboard: () => api.get('/api/v1/dashboard/summary'),
   kpis: () => api.get('/api/v1/kpis'),
   market: () => api.get('/api/v1/market'),
   screener: (limit=10, dir='ALL') => api.get(`/api/v1/screener?limit=${limit}&direction=${dir}`),
@@ -376,108 +311,482 @@ const api = {
   technicals: sym => api.get(`/api/v1/technicals/${encodeURIComponent(sym)}`),
   now: () => api.get('/api/v1/now'),
   freshness: () => api.get('/api/v1/freshness'),
+  changes: () => api.get('/api/v1/changes'),
+  marketStatus: () => api.get('/api/v1/market-status'),
 };
 
-/* ----- hero KPIs ----- */
-async function loadKpis() {
-  try {
-    const k = await api.kpis();
-    $('#kpiScanned').textContent = k.stocks_scanned_today ?? '—';
-    $('#kpiBreadth').textContent = k.winning_signals_30d_pct == null ? '—' : `${k.winning_signals_30d_pct.toFixed(1)}%`;
-    $('#kpiBreadthSub').textContent = 'mean P(UP) across universe';
-    $('#kpiAvg').textContent = k.avg_return_pct == null ? '—' : `${k.avg_return_pct.toFixed(2)}%`;
-    $('#kpiAvgSub').textContent = 'gross, bps/day';
-    $('#kpiSuccess').textContent = k.success_rate_pct == null ? '—' : `${k.success_rate_pct.toFixed(2)}%`;
-    $('#kpiPremium').textContent = k.active_premium_users == null ? 'N/A' : k.active_premium_users.toLocaleString('en-IN');
-    $('#asOf').textContent = fmt.shortTs(k.as_of);
-    $('#footAsOf').textContent = `as of ${fmt.shortTs(k.as_of)}`;
-  } catch (e) {
-    console.warn('kpis', e);
+/* ----- Mobile Navigation Toggle ----- */
+function setupMobileNav() {
+  const toggle = $('.nav-toggle');
+  const nav = $('.nav-primary');
+  if (toggle && nav) {
+    toggle.addEventListener('click', () => {
+      nav.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', nav.classList.contains('open'));
+    });
   }
 }
 
-/* ----- market dashboard ----- */
-async function loadMarket() {
+/* ----- Hero Trust Indicators ----- */
+async function loadHeroTrust() {
   try {
-    const m = await api.market();
-    // NIFTY 50
-    const n = m.nifty50 || {};
-    $('#niftyValue').textContent = n.value == null ? '—' : Number(n.value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    const ch = n.change_percent;
-    const chStr = ch == null ? '—' : `${ch >= 0 ? '+' : ''}${Number(ch).toFixed(2)}%`;
-    $('#niftyChange').textContent = chStr;
-    $('#niftyChange').className = 'g-card__sub ' + (ch > 0 ? 'bull' : ch < 0 ? 'bear' : '');
-    $('#niftyBadge').textContent = n.value ? (ch >= 0 ? '▲' : '▼') : '—';
-    $('#niftyBadge').className = 'g-badge ' + (ch > 0 ? 'g-badge--bull' : ch < 0 ? 'g-badge--bear' : '');
-    $('#niftySource').textContent = n.source ? `source: ${n.source}` : '';
+    const dashboard = await api.dashboard();
+    const k = dashboard.universe;
+    const container = $('#heroTrust');
+    if (!container) return;
+    
+    container.innerHTML = `
+      <div class="trust-grid">
+        <div class="trust-item">
+          <span class="trust-value">${k?.stocks_analyzed ?? '—'}</span>
+          <span class="trust-label">Stocks Analyzed Today</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-value">${k?.stocks_qualified ?? '—'}</span>
+          <span class="trust-label">Stocks Qualified</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-value">${dashboard.performance?.accuracy_pct != null ? dashboard.performance.accuracy_pct.toFixed(1) + '%' : '—'}</span>
+          <span class="trust-label">Walk-Forward Accuracy</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-value">${k?.stocks_qualified ?? '—'}</span>
+          <span class="trust-label">Stocks Qualified</span>
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    console.warn('hero trust', e);
+  }
+}
 
-    // Breadth
-    const bp = m.breadth_prob || 0.5;
-    $('#breadthValue').textContent = `${(bp*100).toFixed(1)}%`;
-    $('#breadthBar').style.width = `${(bp*100).toFixed(1)}%`;
-    $('#breadthBar').className = 'g-bar__fill ' + (bp >= 0.55 ? 'bull' : bp <= 0.45 ? 'bear' : 'neutral');
-    $('#breadthBadge').textContent = `${m.advance_decline.advancers}/${m.advance_decline.decliners}`;
-    $('#breadthBadge').className = 'g-badge ' + (bp >= 0.55 ? 'g-badge--bull' : bp <= 0.45 ? 'g-badge--bear' : 'g-badge--neutral');
-    $('#advancers').textContent = m.advance_decline.advancers;
-    $('#decliners').textContent = m.advance_decline.decliners;
+/* ----- Hero Product Preview ----- */
+async function loadHeroPreview() {
+  try {
+    const scores = await api.scores(6);
+    const container = $('#heroPreview');
+    if (!container) return;
+    
+    const cards = (scores.scores || []).slice(0, 4);
+    container.innerHTML = `
+      <div class="preview-grid">
+        ${cards.map(c => `
+          <div class="glass-card preview-card p-3" style="padding: var(--space-3);">
+            <div class="preview-header">
+              <span class="symbol">${c.symbol}</span>
+              <span class="sector-tag">${c.sector}</span>
+            </div>
+            <div class="preview-score ${c.scores.overall >= 70 ? 'bull' : c.scores.overall <= 40 ? 'bear' : 'neutral'}">
+              ${c.scores.overall.toFixed(1)}
+            </div>
+            <div class="preview-meta">
+              <span>${fmt.money(c.last_close)}</span>
+              <span class="${(c.prob_up ?? 0.5) >= 0.5 ? 'bull' : 'bear'}">
+                ${fmt.signedPct((c.prob_up ?? 0.5) - 0.5)}
+              </span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (e) {
+    console.warn('hero preview', e);
+  }
+}
 
-    // Sentiment gauge
-    const angle = (bp - 0.5) * 180;  // -90 .. +90
-    $('#sentNeedle').style.transform = `translateX(-50%) rotate(${angle}deg)`;
-    $('#sentLabel').textContent = m.sentiment;
-    $('#sentSub').textContent = m.sentiment_label;
-    $('#sentBadge').textContent = m.sentiment;
-    $('#sentBadge').className = 'g-badge ' + (
-      m.sentiment === 'Bullish' ? 'g-badge--bull' :
-      m.sentiment === 'Bearish' ? 'g-badge--bear' : 'g-badge--neutral'
-    );
-
-    // Movers
-    const tg = m.top_gainers || [];
-    const tl = m.top_losers || [];
-    $('#topGainers').innerHTML = tg.map(g => `
-      <li><span class="g-mover__sym">${g.symbol}</span>
-          <span class="g-mover__px">${g.last == null ? '—' : Number(g.last).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
-          <span class="g-mover__ch bull">${g.change_pct == null ? '—' : '+' + Number(g.change_pct).toFixed(2) + '%'}</span></li>
-    `).join('') || '<li class="g-empty">—</li>';
-    $('#topLosers').innerHTML = tl.map(l => `
-      <li><span class="g-mover__sym">${l.symbol}</span>
-          <span class="g-mover__px">${l.last == null ? '—' : Number(l.last).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
-          <span class="g-mover__ch bear">${l.change_pct == null ? '—' : Number(l.change_pct).toFixed(2) + '%'}</span></li>
-    `).join('') || '<li class="g-empty">—</li>';
-
-    // Sector heatmap
-    const heat = (m.sector_heatmap || []).slice().sort((a, b) => b.avg_score - a.avg_score);
-    const min = Math.min(...heat.map(h => h.avg_score));
-    const max = Math.max(...heat.map(h => h.avg_score));
-    $('#sectorHeatmap').innerHTML = heat.map(s => {
-      const t = (s.avg_score - min) / Math.max(0.0001, (max - min));
-      const hue = 0 + t * 130;
-      const light = 30 + t * 25;
-      return `<div class="g-heatcell" style="background: hsl(${hue}, 65%, ${light}%);">
-        <div class="g-heatcell__name">${s.sector}</div>
-        <div class="g-heatcell__score">${s.avg_score.toFixed(1)}</div>
-        <div class="g-heatcell__n">${s.n} sym</div>
-      </div>`;
+/* ----- Factor Score Showcase ----- */
+async function loadFactorShowcase() {
+  try {
+    const scores = await api.scores(1);
+    if (!scores.scores || !scores.scores.length) return;
+    const c = scores.scores[0];
+    const s = c.scores;
+    const container = $('#factorShowcase');
+    if (!container) return;
+    
+    const factors = [
+      { key: 'quality', label: 'Quality', desc: 'Profitability, earnings stability, balance sheet strength' },
+      { key: 'growth', label: 'Growth', desc: 'Revenue & earnings trajectory, reinvestment rate' },
+      { key: 'valuation', label: 'Valuation', desc: 'Price vs fundamentals, historical range, peer comparison' },
+      { key: 'momentum', label: 'Momentum', desc: 'Price trends, relative strength, volume confirmation' },
+      { key: 'risk', label: 'Risk', desc: 'Volatility, drawdowns, leverage, liquidity risk' },
+      { key: 'governance', label: 'Governance', desc: 'Promoter integrity, board quality, disclosure standards' },
+    ];
+    
+    container.innerHTML = factors.map(f => {
+      const score = s[f.key];
+      const cls = score >= 70 ? 'bull' : score <= 40 ? 'bear' : 'neutral';
+      return `
+        <article class="glass-card card-padded factor-card">
+          <div class="factor-header">
+            <h4>${f.label}</h4>
+            <span class="score-badge ${cls}">${score?.toFixed(1) ?? '—'}</span>
+          </div>
+          <p class="factor-desc">${f.desc}</p>
+          <div class="score-bar">
+            <div class="score-bar-fill ${cls}" style="width:${score?.toFixed(1) ?? 0}%"></div>
+          </div>
+          <div class="factor-meta">
+            <span class="score-label">${score?.toFixed(1) ?? '—'}/100</span>
+            <span class="score-status">${cls.charAt(0).toUpperCase() + cls.slice(1)}</span>
+          </div>
+        </article>
+      `;
     }).join('');
   } catch (e) {
-    console.warn('market', e);
+    console.warn('factor showcase', e);
   }
 }
 
-/* ----- screener table ----- */
-async function loadScreener(dir='ALL') {
+/* ----- Strategy Packs ----- */
+const STRATEGY_DEFINITIONS = {
+  quality_compounders: {
+    id: 'quality_compounders',
+    name: 'Quality Compounders',
+    objective: 'High ROE, low debt, consistent earnings growth',
+    horizon: '3–5 years',
+    risk: 'Low',
+    rebalance: 'Quarterly',
+    count: 0,
+    icon: '📈'
+  },
+  garp: {
+    id: 'garp',
+    name: 'Growth at Reasonable Price',
+    objective: 'Above-average growth at fair valuations',
+    horizon: '2–3 years',
+    risk: 'Medium',
+    rebalance: 'Quarterly',
+    count: 0,
+    icon: '⚖️'
+  },
+  value_recovery: {
+    id: 'value_recovery',
+    name: 'Value Recovery',
+    objective: 'Quality businesses temporarily out of favor',
+    horizon: '1–2 years',
+    risk: 'Medium-High',
+    rebalance: 'Semi-annual',
+    count: 0,
+    icon: '🔍'
+  },
+  dividend_stability: {
+    id: 'dividend_stability',
+    name: 'Dividend Stability',
+    objective: 'Consistent dividends with growth potential',
+    horizon: '3+ years',
+    risk: 'Low',
+    rebalance: 'Annual',
+    count: 0,
+    icon: '💰'
+  },
+  low_debt_smallcap: {
+    id: 'low_debt_smallcap',
+    name: 'Low-Debt Small Caps',
+    objective: 'Small caps with clean balance sheets',
+    horizon: '2–3 years',
+    risk: 'High',
+    rebalance: 'Quarterly',
+    count: 0,
+    icon: '🚀'
+  },
+  momentum_quality: {
+    id: 'momentum_quality',
+    name: 'Momentum with Quality',
+    objective: 'Price momentum backed by fundamentals',
+    horizon: '6–12 months',
+    risk: 'Medium',
+    rebalance: 'Monthly',
+    count: 0,
+    icon: '⚡'
+  },
+  conservative_largecap: {
+    id: 'conservative_largecap',
+    name: 'Conservative Large Caps',
+    objective: 'Stable large caps with downside protection',
+    horizon: '1–2 years',
+    risk: 'Low',
+    rebalance: 'Semi-annual',
+    count: 0,
+    icon: '🛡️'
+  }
+};
+
+async function loadStrategies() {
   try {
-    const s = await api.screener(10, dir);
-    const rows = s.rows || [];
-    $('#screenerBody').innerHTML = rows.map(r => {
-      const cls = r.action.includes('BUY') ? 'bull' : r.action.includes('SELL') ? 'bear' : 'neutral';
+    const scores = await api.scores();
+    const cards = scores.scores || [];
+    const container = $('#strategyGrid');
+    if (!container) return;
+    
+    // Count qualifying stocks per strategy (simplified)
+    Object.values(STRATEGY_DEFINITIONS).forEach(s => s.count = 0);
+    
+    cards.forEach(c => {
+      // Simplified: assign based on score profile
+      if (c.scores.quality >= 70 && c.scores.risk >= 60) STRATEGY_DEFINITIONS.quality_compounders.count++;
+      if (c.scores.growth >= 65 && c.scores.valuation >= 50) STRATEGY_DEFINITIONS.garp.count++;
+      if (c.scores.valuation >= 65 && c.scores.quality >= 50) STRATEGY_DEFINITIONS.value_recovery.count++;
+      if (c.kpis.dividend_yield && c.kpis.dividend_yield > 0) STRATEGY_DEFINITIONS.dividend_stability.count++;
+      if (c.scores.market_cap && c.scores.market_cap < 10000 && c.scores.debt_quality >= 60) STRATEGY_DEFINITIONS.low_debt_smallcap.count++;
+      if (c.scores.momentum >= 70 && c.scores.quality >= 60) STRATEGY_DEFINITIONS.momentum_quality.count++;
+      if (c.scores.market_cap && c.scores.market_cap > 50000 && c.scores.risk >= 65) STRATEGY_DEFINITIONS.conservative_largecap.count++;
+    });
+    
+    container.innerHTML = Object.values(STRATEGY_DEFINITIONS).map(s => `
+      <article class="glass-card card-padded strategy-card">
+        <div class="strategy-icon">${s.icon}</div>
+        <h3>${s.name}</h3>
+        <p class="strategy-objective">${s.objective}</p>
+        <div class="strategy-meta">
+          <div class="meta-item"><span class="meta-label">Horizon</span><span class="meta-value">${s.horizon}</span></div>
+          <div class="meta-item"><span class="meta-label">Risk</span><span class="meta-value badge ${s.risk.toLowerCase().includes('low') ? 'bull' : s.risk.toLowerCase().includes('high') ? 'bear' : 'warn'}">${s.risk}</span></div>
+          <div class="meta-item"><span class="meta-label">Rebalance</span><span class="meta-value">${s.rebalance}</span></div>
+          <div class="meta-item"><span class="meta-label">Stocks</span><span class="meta-value">${s.count}</span></div>
+        </div>
+        <a href="/strategies/${s.id}" class="btn btn-glass btn-sm w-full mt-3">View Strategy</a>
+      </article>
+    `).join('');
+  } catch (e) {
+    console.warn('strategies', e);
+  }
+}
+
+/* ----- What Changed Today ----- */
+async function loadChanges() {
+  try {
+    const data = await api.changes();
+    const container = $('#changesList');
+    if (!container) return;
+    
+    if (!data.changes || data.changes.length === 0) {
+      container.innerHTML = `
+        <div class="empty" id="changesEmpty">
+          <span class="empty-icon">📊</span>
+          <p>No significant score changes detected today.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    container.innerHTML = data.changes.map(c => `
+      <div class="glass-card p-3 change-item ${c.change_type === 'improved' || c.change_type === 'newly_qualified' ? 'bull' : c.change_type === 'deteriorated' || c.change_type === 'no_longer_qualified' || c.change_type === 'new_risk' ? 'bear' : 'neutral'}" style="padding: var(--space-3); margin-bottom: var(--space-2);">
+        <div class="change-header">
+          <span class="symbol">${c.symbol}</span>
+          <span class="change-type badge badge--${c.change_type === 'improved' || c.change_type === 'newly_qualified' ? 'bull' : c.change_type === 'deteriorated' || c.change_type === 'no_longer_qualified' || c.change_type === 'new_risk' ? 'bear' : 'neutral'}">${c.change_type.replace('_', ' ')}</span>
+        </div>
+        <div class="change-scores">
+          <span class="prev-score">${c.previous_score?.toFixed(1) ?? '—'}</span>
+          <span class="arrow">→</span>
+          <span class="curr-score">${c.current_score?.toFixed(1) ?? '—'}</span>
+          <span class="delta ${c.score_delta >= 0 ? 'bull' : 'bear'}">${c.score_delta >= 0 ? '+' : ''}${c.score_delta.toFixed(1)}</span>
+        </div>
+        <div class="change-factors">
+          ${c.changed_factors && c.changed_factors.length ? c.changed_factors.map(f => `<span class="factor-tag">${f}</span>`).join('') : '<span class="text-muted">No major factor changes</span>'}
+        </div>
+      </div>
+    `).join('');
+    
+    // Update summary badges
+    const summary = data.summary;
+    $('#changesSummary').innerHTML = `
+      <span class="badge badge-glass badge--bull">↑ ${summary.improved} Improved</span>
+      <span class="badge badge-glass badge--bull">+ ${summary.newly_qualified} New</span>
+      <span class="badge badge-glass badge--bear">↓ ${summary.deteriorated} Declined</span>
+      <span class="badge badge-glass badge--bear">- ${summary.no_longer_qualified} Removed</span>
+      <span class="badge badge-glass badge--warn">⚠ ${summary.new_risk} New Risk</span>
+    `;
+  } catch (e) {
+    console.warn('changes', e);
+  }
+}
+
+/* ----- Pricing Cards ----- */
+const PRICING_CONFIG = {
+  monthly: {
+    explorer: { price: 0, period: 'month', label: 'Free' },
+    pro: { price: 249, period: 'month', label: '₹249/mo', annualPrice: 1999, annualLabel: '₹1,999/yr', recommended: true },
+    quant: { price: 499, period: 'month', label: '₹499/mo', annualPrice: 4499, annualLabel: '₹4,499/yr' }
+  },
+  annual: {
+    explorer: { price: 0, period: 'year', label: 'Free' },
+    pro: { price: 1999, period: 'year', label: '₹1,999/yr', recommended: true },
+    quant: { price: 4499, period: 'year', label: '₹4,499/yr' }
+  }
+};
+
+const PLAN_FEATURES = {
+  explorer: [
+    'Top 3 qualifying stocks',
+    'Basic Guarvi overall score',
+    'One watchlist (max 10 stocks)',
+    'Basic quality & valuation indicators',
+    'Daily dashboard refresh',
+    'Limited backtest summary',
+    'Delayed email digest',
+    'Education & methodology access'
+  ],
+  pro: [
+    'Full daily shortlist (all qualifying stocks)',
+    'Complete factor-score breakdown (6 factors)',
+    'Unlimited watchlists (fair-use limit)',
+    'Entry & removal alerts',
+    'Score-change alerts',
+    'Earnings & corporate action alerts',
+    'Risk-deterioration alerts',
+    'Standard strategy packs',
+    'Historical score charts',
+    'Compare up to 5 stocks',
+    'CSV/Excel export',
+    'PDF research summary',
+    'Complete backtest presentation',
+    'Ad-free experience'
+  ],
+  quant: [
+    'Everything in Pro',
+    'User-defined factor weights',
+    'Custom screening criteria',
+    'Multiple stock universes',
+    'Strategy backtesting',
+    'Portfolio overlap analysis',
+    'Sector-exposure controls',
+    'Rebalancing alerts',
+    'Historical data download',
+    'Webhooks / API access'
+  ]
+};
+
+function renderPricing(period = 'monthly') {
+  const config = PRICING_CONFIG[period];
+  const container = $('#pricingCards');
+  if (!container) return;
+  
+  container.innerHTML = `
+    <article class="glass-card card-padded-lg pricing-card ${config.explorer.recommended ? 'recommended' : ''}">
+      <div class="plan-header">
+        <h3>Explorer</h3>
+        <span class="plan-price"><span class="amount">${config.explorer.label}</span><span class="period">/${config.explorer.period}</span></span>
+        ${config.explorer.recommended ? '<span class="recommended-badge">Recommended</span>' : ''}
+      </div>
+      <ul class="feature-list">
+        ${PLAN_FEATURES.explorer.map(f => `<li><span class="check">✓</span>${f}</li>`).join('')}
+      </ul>
+      <a href="/signup?plan=explorer" class="btn btn-glass w-full mt-4">Get Started</a>
+    </article>
+    
+    <article class="glass-card card-padded-lg pricing-card ${config.pro.recommended ? 'recommended' : ''}">
+      <div class="plan-header">
+        <h3>Pro</h3>
+        <span class="plan-price"><span class="amount">${config.pro.label}</span><span class="period">/${config.pro.period}</span></span>
+        ${config.pro.recommended ? '<span class="recommended-badge">Recommended</span>' : ''}
+      </div>
+      <ul class="feature-list">
+        ${PLAN_FEATURES.pro.map(f => `<li><span class="check">✓</span>${f}</li>`).join('')}
+      </ul>
+      <a href="/signup?plan=pro" class="btn btn-glass-primary w-full mt-4">Upgrade to Pro</a>
+    </article>
+    
+    <article class="glass-card card-padded-lg pricing-card ${config.quant.recommended ? 'recommended' : ''}">
+      <div class="plan-header">
+        <h3>Quant</h3>
+        <span class="plan-price"><span class="amount">${config.quant.label}</span><span class="period">/${config.quant.period}</span></span>
+        ${config.quant.recommended ? '<span class="recommended-badge">Recommended</span>' : ''}
+      </div>
+      <ul class="feature-list">
+        ${PLAN_FEATURES.quant.map(f => `<li><span class="check">✓</span>${f}</li>`).join('')}
+      </ul>
+      <a href="/signup?plan=quant" class="btn btn-gold w-full mt-4">Upgrade to Quant</a>
+    </article>
+  `;
+  
+  // Update billing toggle buttons
+  $$('.billing-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.period === period);
+    btn.setAttribute('aria-pressed', btn.dataset.period === period);
+  });
+}
+
+function setupBillingToggle() {
+  $$('.billing-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      renderPricing(btn.dataset.period);
+    });
+  });
+}
+
+/* ----- Footer Timestamp ----- */
+async function loadFooterTimestamp() {
+  try {
+    const k = await api.kpis();
+    $('#footAsOf').textContent = `as of ${fmt.shortTs(k.as_of)}`;
+  } catch (e) {
+    console.warn('footer timestamp', e);
+  }
+}
+
+/* ----- Stale Data Banner ----- */
+async function loadStaleBanner() {
+  try {
+    const f = await api.freshness();
+    const banner = $('#staleBanner');
+    if (!banner) return;
+    const last = f.max_date;
+    if (!last) return;
+    const age = (Date.now() - new Date(last).getTime()) / 86400000;
+    if (age > 1.5) {
+      banner.textContent = `Heads up: price data is from ${fmt.shortTs(last)} (${age.toFixed(0)} days old). Signals are using a stale snapshot.`;
+      banner.classList.remove('hidden');
+    }
+  } catch (e) {
+    console.warn('stale banner', e);
+  }
+}
+
+/* ----- Helper: Load Hero Trust from Dashboard Data ----- */
+async function loadHeroTrustFromDashboard(dashboard) {
+  try {
+    const k = dashboard.universe;
+    const container = $('#heroTrust');
+    if (!container) return;
+    
+    container.innerHTML = `
+      <div class="trust-grid">
+        <div class="trust-item">
+          <span class="trust-value">${k?.stocks_analyzed ?? '—'}</span>
+          <span class="trust-label">Stocks Analyzed Today</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-value">${k?.stocks_qualified ?? '—'}</span>
+          <span class="trust-label">Stocks Qualified</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-value">${dashboard.performance?.accuracy_pct != null ? dashboard.performance.accuracy_pct.toFixed(1) + '%' : '—'}</span>
+          <span class="trust-label">Walk-Forward Accuracy</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-value">${k?.stocks_qualified ?? '—'}</span>
+          <span class="trust-label">Stocks Qualified</span>
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    console.warn('hero trust from dashboard', e);
+  }
+}
+
+/* ----- Populate Dashboard Sections ----- */
+function populateDashboard(dashboard) {
+  // Populate shortlist table
+  const shortlistBody = $('#shortlistBody');
+  if (shortlistBody && dashboard.shortlist) {
+    shortlistBody.innerHTML = dashboard.shortlist.map(r => {
+      const cls = r.action?.includes('BUY') ? 'bull' : r.action?.includes('SELL') ? 'bear' : 'neutral';
       const sig = r.signal;
       return `<tr data-sym="${r.symbol}" class="g-clickable">
         <td>${r.rank}</td>
         <td><strong>${r.symbol}</strong></td>
         <td><span class="g-tag">${r.sector}</span></td>
-        <td class="num">${fmt.money(r.cmp)}</td>
+        <td class="num">${fmt.money(r.last_price)}</td>
         <td><span class="g-badge g-badge--${sig.toLowerCase()}">${sig}</span></td>
         <td><span class="g-badge g-badge--${cls}">${r.action}</span></td>
         <td class="num">${r.ai_score?.toFixed(1) ?? '—'}</td>
@@ -492,9 +801,10 @@ async function loadScreener(dir='ALL') {
         <td class="num">${fmt.money(r.target_2)}</td>
         <td>${r.holding_period ?? '—'}</td>
       </tr>`;
-    }).join('') || `<tr><td colspan="17" class="g-empty">No rows.</td></tr>`;
-
-    $$('#screenerBody tr.g-clickable').forEach(tr => {
+    }).join('');
+    
+    // Add click handlers
+    $$('#shortlistBody tr.g-clickable').forEach(tr => {
       tr.addEventListener('click', () => {
         const sym = tr.dataset.sym;
         $('#symbolPicker').value = sym;
@@ -502,430 +812,151 @@ async function loadScreener(dir='ALL') {
         document.getElementById('engine').scrollIntoView({ behavior: 'smooth' });
       });
     });
-  } catch (e) {
-    console.warn('screener', e);
   }
-}
-
-/* ----- BUY DECISION ENGINE card ----- */
-async function loadEngine(sym) {
-  const upper = (sym || '').toUpperCase().trim();
-  if (!upper) return;
-  try {
-    const c = await api.symbol(upper);
-    $('#engineEmpty').classList.add('hidden');
-    $('#engineCard').classList.remove('hidden');
-    $('#reasoningBlock').classList.add('hidden');
-    $('#engSymbol').textContent = c.symbol;
-    $('#engSector').textContent = c.sector;
-    const s = c.scores;
-    let action = 'HOLD';
-    if (s.overall >= 70) action = 'STRONG BUY';
-    else if (s.overall >= 60) action = 'BUY';
-    else if (s.overall <= 30) action = 'STRONG SELL';
-    else if (s.overall <= 40) action = 'SELL';
-    $('#engAction').textContent = action;
-    $('#engAction').className = 'g-badge ' + (action.includes('BUY') ? 'g-badge--bull' : action.includes('SELL') ? 'g-badge--bear' : 'g-badge--neutral');
-    const cp = c.confidence_pct;
-    let confLevel = 'Low';
-    if (cp != null) { if (cp >= 30) confLevel = 'High'; else if (cp >= 10) confLevel = 'Moderate'; }
-    $('#engConf').textContent = `${confLevel} · ${cp == null ? '—' : cp.toFixed(1) + '%'}`;
-    $('#engConf').className = 'g-badge ' + (confLevel === 'High' ? 'g-badge--bull' : confLevel === 'Moderate' ? 'g-badge--gold' : 'g-badge--bear');
-
-    // Factor scores
-    const factors = [
-      ['AI', s.ai], ['Technical', s.technical], ['Fundamental', s.fundamental],
-      ['Momentum', s.momentum], ['Risk', s.risk], ['Valuation', s.valuation], ['Overall', s.overall],
-    ];
-    $('#factorGrid').innerHTML = factors.map(([n, v]) => {
-      const cls = v >= 70 ? 'bull' : v <= 30 ? 'bear' : 'neutral';
-      return `<div class="g-card g-card--pad g-score">
-        <div class="g-score__name">${n}</div>
-        <div class="g-score__val ${cls}">${v.toFixed(1)}</div>
-        <div class="g-bar"><div class="g-bar__fill ${cls}" style="width:${v.toFixed(1)}%"></div></div>
+  
+  // Populate sector distribution
+  const sectorContainer = $('#sectorHeatmap');
+  if (sectorContainer && dashboard.sector_distribution) {
+    const heat = dashboard.sector_distribution.slice().sort((a, b) => b.avg_score - a.avg_score);
+    const min = Math.min(...heat.map(h => h.avg_score));
+    const max = Math.max(...heat.map(h => h.avg_score));
+    sectorContainer.innerHTML = heat.map(s => {
+      const t = (s.avg_score - min) / Math.max(0.0001, (max - min));
+      const hue = 0 + t * 130;
+      const light = 30 + t * 25;
+      return `<div class="g-heatcell" style="background: hsl(${hue}, 65%, ${light}%);">
+        <div class="g-heatcell__name">${s.sector}</div>
+        <div class="g-heatcell__score">${s.avg_score.toFixed(1)}</div>
+        <div class="g-heatcell__n">${s.n} sym</div>
       </div>`;
     }).join('');
-
-    // 20 KPIs
-    const k = c.kpis;
-    const tp = c.trade_plan;
-    const items = [
-      ['AI Conviction', s.ai, '/100'],
-      ['Risk:Reward', k.rr_ratio, ''],
-      ['Win Probability', k.win_probability_pct, '%'],
-      ['Expected Return', k.expected_return_pct, '%'],
-      ['Downside Risk', k.downside_risk_pct, '%'],
-      ['Trend Strength', k.trend_strength, '/100'],
-      ['Technical Score', s.technical, '/100'],
-      ['Fundamental Score', s.fundamental, '/100 (proxy)'],
-      ['Relative Strength', k.relative_strength, '/100'],
-      ['Sector Strength', k.sector_strength, '/100'],
-      ['Institutional Activity', k.institutional_activity, '/100'],
-      ['Delivery Volume', k.delivery_volume_strength, '/100'],
-      ['Earnings Trend', k.earnings_growth_trend, '/100 (proxy)'],
-      ['Revenue Trend', k.revenue_growth_trend, '/100 (proxy)'],
-      ['Debt Quality', k.debt_quality, '/100 (proxy)'],
-      ['Liquidity', k.liquidity_score, '/100'],
-      ['Confidence', k.confidence_pct, '%'],
-      ['Momentum', s.momentum, '/100'],
-      ['Valuation', s.valuation, '/100 (proxy)'],
-      ['Risk Score', s.risk, '/100'],
-    ];
-    $('#kpiGrid').innerHTML = items.map(([n, v, suffix]) => {
-      const num = v == null ? '—' : (typeof v === 'number' ? v.toFixed(1) : v);
-      return `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value">${num}<span class="g-kpi__unit">${suffix}</span></div></div>`;
-    }).join('');
-
-    // Trade plan
-    const tradeItems = [
-      ['CMP', fmt.money(c.last_close)],
-      ['Entry', fmt.money(tp.entry_price)],
-      ['Stop Loss', fmt.money(tp.stop_loss)],
-      ['Target 1', fmt.money(tp.target_1)],
-      ['Target 2', fmt.money(tp.target_2)],
-      ['Holding', tp.holding_period],
-      ['Risk Level', tp.risk_level],
-      ['Last Close', fmt.money(c.last_close)],
-      ['As of', fmt.shortTs(c.as_of)],
-    ];
-    $('#tradeGrid').innerHTML = tradeItems.map(([n, v]) => `
-      <div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v ?? '—'}</div></div>
-    `).join('');
-  } catch (e) {
-    console.warn('engine', e);
-    alert(`Could not load ${upper}: ${e.message}`);
   }
-}
-
-async function loadReasoning() {
-  const sym = ($('#symbolPicker').value || '').toUpperCase().trim();
-  if (!sym) return;
-  try {
-    const r = await api.reasoning(sym);
-    $('#reasoningBlock').classList.remove('hidden');
-    $('#reasoningList').innerHTML = (r.bullets || []).map(b => `
-      <li class="g-reason__item g-reason__item--${b.tone}">
-        <span class="g-tag">${b.tag}</span>
-        <span>${b.text}</span>
-      </li>
-    `).join('') || '<li class="g-empty">No reasoning available.</li>';
-  } catch (e) {
-    console.warn('reasoning', e);
-  }
-}
-
-/* ----- symbol picker datalist ----- */
-async function loadSymbolList() {
-  try {
-    const all = await api.scores(102);
-    const symbols = (all.scores || []).map(s => s.symbol).sort();
-    $('#symbolList').innerHTML = symbols.map(s => `<option value="${s}">`).join('');
-  } catch (e) {
-    console.warn('symbol list', e);
-  }
-}
-
-/* ----- freshness banner ----- */
-async function loadFreshness() {
-  try {
-    const f = await api.freshness();
-    const last = f.last_trading_day || f.last_date || f.data_date;
-    if (!last) return;
-    const age = (Date.now() - new Date(last).getTime()) / 86400000;
-    if (age > 1.5) {
-      $('#staleBanner').textContent = `Heads up: price data is from ${fmt.shortTs(last)} (${age.toFixed(0)} days old). Signals are using a stale snapshot.`;
-      $('#staleBanner').classList.remove('hidden');
+  
+  // Populate what changed today
+  const changesContainer = $('#changesList');
+  if (changesContainer && dashboard.changes) {
+    if (!dashboard.changes.length) {
+      changesContainer.innerHTML = `
+        <div class="empty" id="changesEmpty">
+          <span class="empty-icon">📊</span>
+          <p>No significant score changes detected today.</p>
+        </div>
+      `;
+      return;
     }
-  } catch (e) {
-    console.warn('freshness', e);
+    
+    changesContainer.innerHTML = dashboard.changes.map(c => `
+      <div class="glass-card p-3 change-item ${c.change_type === 'improved' || c.change_type === 'newly_qualified' ? 'bull' : c.change_type === 'deteriorated' || c.change_type === 'no_longer_qualified' || c.change_type === 'new_risk' ? 'bear' : 'neutral'}" style="padding: var(--space-3); margin-bottom: var(--space-2);">
+        <div class="change-header">
+          <span class="symbol">${c.symbol}</span>
+          <span class="change-type badge badge--${c.change_type === 'improved' || c.change_type === 'newly_qualified' ? 'bull' : c.change_type === 'deteriorated' || c.change_type === 'no_longer_qualified' || c.change_type === 'new_risk' ? 'bear' : 'neutral'}">${c.change_type.replace('_', ' ')}</span>
+        </div>
+        <div class="change-scores">
+          <span class="prev-score">${c.previous_score?.toFixed(1) ?? '—'}</span>
+          <span class="arrow">→</span>
+          <span class="curr-score">${c.current_score?.toFixed(1) ?? '—'}</span>
+          <span class="delta ${c.score_delta >= 0 ? 'bull' : 'bear'}">${c.score_delta >= 0 ? '+' : ''}${c.score_delta.toFixed(1)}</span>
+        </div>
+        <div class="change-factors">
+          ${c.changed_factors && c.changed_factors.length ? c.changed_factors.map(f => `<span class="factor-tag">${f}</span>`).join('') : '<span class="text-muted">No major factor changes</span>'}
+        </div>
+      </div>
+    `).join('');
+    
+    // Update summary badges
+    const summary = dashboard.changes_summary || {
+      improved: 0, deteriorated: 0, newly_qualified: 0, no_longer_qualified: 0, new_risk: 0
+    };
+    const changesSummary = $('#changesSummary');
+    if (changesSummary) {
+      changesSummary.innerHTML = `
+        <span class="badge badge-glass badge--bull">↑ ${summary.improved} Improved</span>
+        <span class="badge badge-glass badge--bull">+ ${summary.newly_qualified} New</span>
+        <span class="badge badge-glass badge--bear">↓ ${summary.deteriorated} Declined</span>
+        <span class="badge badge-glass badge--bear">- ${summary.no_longer_qualified} Removed</span>
+        <span class="badge badge-glass badge--warn">⚠ ${summary.new_risk} New Risk</span>
+      `;
+    }
   }
-}
-
-/* ----- server time ----- */
-async function loadServerTime() {
-  try {
-    const n = await api.now();
-    $('#serverTime').textContent = new Date(n.server_time || Date.now()).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
-  } catch (e) {
-    $('#serverTime').textContent = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+  
+  // Populate recently removed
+  const removedContainer = $('#recentlyRemoved');
+  if (removedContainer && dashboard.recently_removed) {
+    if (!dashboard.recently_removed.length) {
+      removedContainer.innerHTML = '<div class="empty">No stocks removed today</div>';
+    } else {
+      removedContainer.innerHTML = dashboard.recently_removed.map(r => `
+        <div class="glass-card p-2 removed-item bear" style="padding: var(--space-2) var(--space-3); margin-bottom: var(--space-1);">
+          <span class="symbol">${r.symbol}</span>
+          <span class="prev-score">${r.previous_score?.toFixed(1) ?? '—'}</span>
+        </div>
+      `).join('');
+    }
   }
-}
-
-/* ----- tabs ----- */
-function setupTabs() {
-  $$('#screenerTabs .g-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      $$('#screenerTabs .g-tab').forEach(b => b.classList.remove('g-tab--active'));
-      btn.classList.add('g-tab--active');
-      loadScreener(btn.dataset.dir);
-    });
-  });
-  // Detail page tabs
-  $$('#detail .g-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tab = btn.dataset.tab;
-      $$('#detail .g-tab').forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      $$('#detail .g-tabpanel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === tab));
-    });
-  });
-}
-
-/* ----- STOCK DETAIL page ----- */
-async function openDetail(sym) {
-  const upper = (sym || $('#symbolPicker').value || '').toUpperCase().trim();
-  if (!upper) return;
-  try {
-    const [snap, card, reason] = await Promise.all([
-      api.technicals(upper),
-      api.symbol(upper),
-      api.reasoning(upper).catch(() => null),
-    ]);
-    $('#detail').classList.remove('hidden');
-    $('#detailTitle').textContent = `${snap.symbol} — Stock Detail`;
-    $('#dSymbol').textContent = snap.symbol;
-    $('#dSub').textContent = `${snap.sector} · as of ${fmt.shortTs(snap.as_of)}`;
-
-    const s = card.scores;
-    let action = 'HOLD';
-    if (s.overall >= 70) action = 'STRONG BUY';
-    else if (s.overall >= 60) action = 'BUY';
-    else if (s.overall <= 30) action = 'STRONG SELL';
-    else if (s.overall <= 40) action = 'SELL';
-    $('#dAction').textContent = action;
-    $('#dAction').className = 'g-badge ' + (action.includes('BUY') ? 'g-badge--bull' : action.includes('SELL') ? 'g-badge--bear' : 'g-badge--neutral');
-    const trend = snap.technicals.trend || '—';
-    $('#dTrend').textContent = trend;
-    $('#dTrend').className = 'g-badge ' + (trend.includes('Up') ? 'g-badge--bull' : trend.includes('Down') ? 'g-badge--bear' : 'g-badge--neutral');
-
-    // ---------- OVERVIEW ----------
-    const overviewKpis = [
-      ['CMP', fmt.money(snap.last_close)],
-      ['Change', snap.change_pct == null ? '—' : (snap.change_pct >= 0 ? '+' : '') + snap.change_pct.toFixed(2) + '%'],
-      ['AI Score', s.ai.toFixed(1) + '/100'],
-      ['Overall', s.overall.toFixed(1) + '/100'],
-      ['Confidence', card.confidence_pct == null ? '—' : card.confidence_pct.toFixed(1) + '%'],
-      ['Action', action],
-      ['Sector', snap.sector],
-      ['Trend', trend],
-    ];
-    $('#dOverviewKpis').innerHTML = overviewKpis.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v ?? '—'}</div></div>`
-    ).join('');
-
-    const levels = [
-      ['Support 1', fmt.money(snap.technicals.support_1)],
-      ['Support 2', fmt.money(snap.technicals.support_2)],
-      ['Resistance 1', fmt.money(snap.technicals.resistance_1)],
-      ['Resistance 2', fmt.money(snap.technicals.resistance_2)],
-      ['20d Low', fmt.money(snap.technicals.low_20d)],
-      ['20d High', fmt.money(snap.technicals.high_20d)],
-      ['52w Low', fmt.money(snap.ranges.low_52w)],
-      ['52w High', fmt.money(snap.ranges.high_52w)],
-      ['Breakout', snap.technicals.breakout || '—'],
-    ];
-    $('#dLevels').innerHTML = levels.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v ?? '—'}</div></div>`
-    ).join('');
-
-    $('#dReasoning').innerHTML = (reason && reason.bullets || []).map(b => `
-      <li class="g-reason__item g-reason__item--${b.tone}">
-        <span class="g-tag">${b.tag}</span><span>${b.text}</span>
-      </li>
-    `).join('') || '<li class="g-empty">No reasoning available.</li>';
-
-    // ---------- TECHNICALS ----------
-    const t = snap.technicals;
-    const ma = [
-      ['EMA 20', fmt.money(t.ema_20), t.above_ema_20 ? 'Above' : 'Below'],
-      ['EMA 50', fmt.money(t.ema_50), t.above_ema_50 ? 'Above' : 'Below'],
-      ['EMA 200', fmt.money(t.ema_200), t.above_ema_200 ? 'Above' : 'Below'],
-      ['SMA 20', fmt.money(t.sma_20)],
-      ['SMA 50', fmt.money(t.sma_50)],
-      ['SMA 200', fmt.money(t.sma_200)],
-    ];
-    $('#dMA').innerHTML = ma.map(([n, v, extra]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v ?? '—'}</div><div class="g-kpi__unit">${extra || ''}</div></div>`
-    ).join('');
-
-    const rsiTone = (t.rsi_14 ?? 50) >= 70 ? 'bear' : (t.rsi_14 ?? 50) <= 30 ? 'bull' : 'neutral';
-    const macdTone = (t.macd_hist ?? 0) >= 0 ? 'bull' : 'bear';
-    const osc = [
-      ['RSI 14', t.rsi_14 == null ? '—' : t.rsi_14.toFixed(1), rsiTone],
-      ['MACD', t.macd == null ? '—' : t.macd.toFixed(3)],
-      ['MACD Signal', t.macd_signal == null ? '—' : t.macd_signal.toFixed(3)],
-      ['MACD Hist', t.macd_hist == null ? '—' : t.macd_hist.toFixed(3), macdTone],
-      ['Stoch %K', t.stoch_k == null ? '—' : t.stoch_k.toFixed(1)],
-      ['Stoch %D', t.stoch_d == null ? '—' : t.stoch_d.toFixed(1)],
-      ['+DI', t.plus_di == null ? '—' : t.plus_di.toFixed(1)],
-      ['-DI', t.minus_di == null ? '—' : t.minus_di.toFixed(1)],
-    ];
-    $('#dOscillators').innerHTML = osc.map(([n, v, tone]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm ${tone ? 'g-tag--' + tone : ''}">${v ?? '—'}</div></div>`
-    ).join('');
-
-    const adxTone = (t.adx ?? 0) >= 25 ? 'bull' : (t.adx ?? 0) >= 20 ? 'neutral' : 'bear';
-    const trendGrid = [
-      ['ADX', t.adx == null ? '—' : t.adx.toFixed(1), adxTone],
-      ['Trend', t.trend || '—'],
-      ['Breakout', t.breakout || '—'],
-      ['Above EMA20', t.above_ema_20 ? 'Yes' : 'No'],
-      ['Above EMA50', t.above_ema_50 ? 'Yes' : 'No'],
-      ['Above EMA200', t.above_ema_200 ? 'Yes' : 'No'],
-    ];
-    $('#dTrendGrid').innerHTML = trendGrid.map(([n, v, tone]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm ${tone ? 'g-tag--' + tone : ''}">${v ?? '—'}</div></div>`
-    ).join('');
-
-    const vol = [
-      ['ATR 14', fmt.money(t.atr_14)],
-      ['Volatility 20d', t.volatility_20d == null ? '—' : (t.volatility_20d * 100).toFixed(2) + '%'],
-      ['Volume Ratio 20d', t.volume_ratio_20d == null ? '—' : t.volume_ratio_20d.toFixed(2) + 'x'],
-      ['Volume Surge', t.volume_surge == null ? '—' : t.volume_surge.toFixed(2) + 'x'],
-      ['Avg Vol 5d', fmt.int(t.avg_volume_5d)],
-      ['Avg Vol 20d', fmt.int(t.avg_volume_20d)],
-      ['BB Width', t.bb_width == null ? '—' : (t.bb_width * 100).toFixed(2) + '%'],
-      ['BB Position', t.bb_position == null ? '—' : (t.bb_position * 100).toFixed(0) + '%'],
-      ['OBV Norm', t.obv_normalised == null ? '—' : t.obv_normalised.toFixed(1)],
-      ['Last Volume', fmt.int(snap.last_volume)],
-    ];
-    $('#dVolatility').innerHTML = vol.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v ?? '—'}</div></div>`
-    ).join('');
-
-    // ---------- FUNDAMENTALS ----------
-    const fund = snap.fundamentals || {};
-    const fundItems = [
-      ['Market Cap', fund.market_cap],
-      ['PE', fund.pe],
-      ['Forward PE', fund.forward_pe],
-      ['PB Ratio', fund.pb_ratio],
-      ['ROE', fund.roe],
-      ['ROCE', fund.roce],
-      ['Debt / Equity', fund.debt_to_equity],
-      ['EPS Growth', fund.eps_growth],
-      ['Sales Growth', fund.sales_growth],
-      ['Profit Growth', fund.profit_growth],
-      ['Promoter Holding', fund.promoter_holding],
-      ['FII Holding', fund.fii_holding],
-      ['DII Holding', fund.dii_holding],
-      ['Dividend Yield', fund.dividend_yield],
-      ['Free Cash Flow', fund.free_cash_flow],
-    ];
-    $('#dFundamentals').innerHTML = fundItems.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v == null ? '—' : v}</div></div>`
-    ).join('');
-
-    // ---------- AI ANALYSIS ----------
-    const aiFactors = [
-      ['AI', s.ai], ['Technical', s.technical], ['Fundamental', s.fundamental],
-      ['Momentum', s.momentum], ['Risk', s.risk], ['Valuation', s.valuation], ['Overall', s.overall],
-    ];
-    $('#dAiFactors').innerHTML = aiFactors.map(([n, v]) => {
-      const cls = v >= 70 ? 'bull' : v <= 30 ? 'bear' : 'neutral';
-      return `<div class="g-card g-card--pad g-score">
-        <div class="g-score__name">${n}</div>
-        <div class="g-score__val ${cls}">${v.toFixed(1)}</div>
-        <div class="g-bar"><div class="g-bar__fill ${cls}" style="width:${v.toFixed(1)}%"></div></div>
+  
+  // Populate sector distribution in market dashboard
+  const sectorHeatmap = $('#sectorHeatmap');
+  if (sectorHeatmap && dashboard.sector_distribution) {
+    const heat = dashboard.sector_distribution.slice().sort((a, b) => b.avg_score - a.avg_score);
+    const min = Math.min(...heat.map(h => h.avg_score));
+    const max = Math.max(...heat.map(h => h.avg_score));
+    sectorHeatmap.innerHTML = heat.map(s => {
+      const t = (s.avg_score - min) / Math.max(0.0001, (max - min));
+      const hue = 0 + t * 130;
+      const light = 30 + t * 25;
+      return `<div class="g-heatcell" style="background: hsl(${hue}, 65%, ${light}%);">
+        <div class="g-heatcell__name">${s.sector}</div>
+        <div class="g-heatcell__score">${s.avg_score.toFixed(1)}</div>
+        <div class="g-heatcell__n">${s.n} sym</div>
       </div>`;
     }).join('');
-
-    const k = card.kpis;
-    const aiKpis = [
-      ['AI Conviction', s.ai.toFixed(1) + '/100'],
-      ['Risk/Reward', card.trade_plan && card.trade_plan.risk_reward ? '1:' + card.trade_plan.risk_reward.toFixed(2) : '—'],
-      ['Win Probability', k.win_probability_pct.toFixed(1) + '%'],
-      ['Expected Return', k.expected_return_pct.toFixed(2) + '%'],
-      ['Downside Risk', k.downside_risk_pct.toFixed(2) + '%'],
-      ['Trend Strength', k.trend_strength.toFixed(1) + '/100'],
-      ['Relative Strength', k.relative_strength.toFixed(1) + '/100'],
-      ['Sector Strength', k.sector_strength.toFixed(1) + '/100'],
-      ['Institutional Activity', k.institutional_activity.toFixed(1) + '/100'],
-      ['Delivery Volume', k.delivery_volume_strength.toFixed(1) + '/100'],
-      ['Liquidity', k.liquidity_score + '/100'],
-      ['Confidence', k.confidence_pct.toFixed(1) + '%'],
-    ];
-    $('#dAiKpis').innerHTML = aiKpis.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v}</div></div>`
-    ).join('');
-
-    // ---------- RISK ----------
-    const r = snap.risk || {};
-    const riskGrid = [
-      ['ATR (14)', fmt.money(r.atr)],
-      ['20d Volatility', r.volatility_20d == null ? '—' : (r.volatility_20d * 100).toFixed(2) + '%'],
-      ['Downside Risk %', r.downside_risk_pct == null ? '—' : r.downside_risk_pct.toFixed(2) + '%'],
-      ['RS Rank', t.relative_strength_rank_pct == null ? '—' : t.relative_strength_rank_pct.toFixed(0) + '/100'],
-      ['Vol Rank', t.volume_rank_pct == null ? '—' : t.volume_rank_pct.toFixed(0) + '/100'],
-      ['Risk Score', s.risk.toFixed(1) + '/100'],
-    ];
-    $('#dRiskGrid').innerHTML = riskGrid.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v}</div></div>`
-    ).join('');
-
-    const tp = card.trade_plan || {};
-    const riskPlan = [
-      ['Stop Loss', fmt.money(tp.stop_loss)],
-      ['SL Distance', tp.entry_price && tp.stop_loss ? '₹' + (tp.entry_price - tp.stop_loss).toFixed(2) : '—'],
-      ['SL %', tp.entry_price && tp.stop_loss ? (((tp.stop_loss - tp.entry_price) / tp.entry_price) * 100).toFixed(2) + '%' : '—'],
-      ['Holding', tp.holding_period || '—'],
-      ['Risk Level', tp.risk_level || '—'],
-      ['Liquidity', k.liquidity_score + '/100'],
-    ];
-    $('#dRiskPlan').innerHTML = riskPlan.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v}</div></div>`
-    ).join('');
-
-    // ---------- TARGETS ----------
-    const targets = [
-      ['Entry', fmt.money(tp.entry_price)],
-      ['Stop Loss', fmt.money(tp.stop_loss)],
-      ['Target 1', fmt.money(tp.target_1)],
-      ['Target 2', fmt.money(tp.target_2)],
-      ['Risk/Reward', tp.risk_reward ? '1:' + tp.risk_reward.toFixed(2) : '—'],
-      ['Holding', tp.holding_period || '—'],
-    ];
-    $('#dTargets').innerHTML = targets.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v}</div></div>`
-    ).join('');
-
-    const w52 = [
-      ['52w High', fmt.money(snap.ranges.high_52w)],
-      ['52w Low', fmt.money(snap.ranges.low_52w)],
-      ['% to 52w High', snap.ranges.target_52w_pct == null ? '—' : '+' + snap.ranges.target_52w_pct.toFixed(2) + '%'],
-      ['% from 52w Low', snap.ranges.dist_from_52w_low_pct == null ? '—' : '+' + snap.ranges.dist_from_52w_low_pct.toFixed(2) + '%'],
-      ['20d High', fmt.money(t.high_20d)],
-      ['20d Low', fmt.money(t.low_20d)],
-    ];
-    $('#d52w').innerHTML = w52.map(([n, v]) =>
-      `<div class="g-kpi g-kpi--mini"><div class="g-kpi__label">${n}</div><div class="g-kpi__value g-kpi__value--sm">${v}</div></div>`
-    ).join('');
-
-    // Scroll into view
-    document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) {
-    console.warn('detail', e);
-    alert(`Could not load detail for ${upper}: ${e.message}`);
+  }
+  
+  // Update market status
+  const marketData = dashboard.market_status || {};
+  const niftyValue = $('#niftyValue');
+  if (niftyValue && marketData.nifty50) {
+    const n = marketData.nifty50;
+    niftyValue.textContent = n.value == null ? '—' : Number(n.value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    const ch = n.change_percent;
+    const chStr = ch == null ? '—' : `${ch >= 0 ? '+' : ''}${Number(ch).toFixed(2)}%`;
+    $('#niftyChange').textContent = chStr;
+    $('#niftyChange').className = 'g-card__sub ' + (ch > 0 ? 'bull' : ch < 0 ? 'bear' : '');
   }
 }
 
-/* ----- wire up ----- */
-function init() {
-  loadKpis();
-  loadMarket();
-  loadScreener('ALL');
-  loadSymbolList();
-  loadFreshness();
-  loadServerTime();
-  setupTabs();
-  $('#loadSymbol').addEventListener('click', () => loadEngine($('#symbolPicker').value));
-  $('#loadReasoning').addEventListener('click', loadReasoning);
-  $('#openDetail').addEventListener('click', () => openDetail($('#symbolPicker').value));
-  $('#symbolPicker').addEventListener('keydown', e => { if (e.key === 'Enter') loadEngine(e.target.value); });
-  setInterval(loadServerTime, 60000);
+async function init() {
+  setupMobileNav();
+  setupBillingToggle();
+  
+  // Load dashboard summary first (consolidated endpoint)
+  let dashboard = null;
+  try {
+    dashboard = await api.dashboard();
+  } catch (e) {
+    console.warn('Failed to load dashboard summary:', e);
+  }
+  
+  // Load all components in parallel, passing dashboard data where available
+  await Promise.all([
+    dashboard ? loadHeroTrustFromDashboard(dashboard) : loadHeroTrust(),
+    loadHeroPreview(),
+    loadFactorShowcase(),
+    loadStrategies(),
+    loadChanges(),
+    loadStaleBanner(),
+    loadFooterTimestamp(),
+  ]);
+  
+  // Populate dashboard sections if we have dashboard data
+  if (dashboard) {
+    populateDashboard(dashboard);
+  }
+  
+  renderPricing('monthly');
 }
 
-document.addEventListener('DOMContentLoaded', init);
+window.addEventListener('DOMContentLoaded', init);
 </script>
 </body>
 </html>

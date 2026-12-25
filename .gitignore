@@ -65,6 +65,8 @@ reports/*.err
 
 # Build / test helpers
 fix_indent.py
+fix_indent2.py
+fix_*.py
 pytest_last_run.txt
 
 # Live data the collector writes at runtime
@@ -72,3 +74,45 @@ data/live/
 
 # Local env files
 .python-version
+
+# Runtime logs
+*.log
+server.log
+uvicorn*.log
+
+# Reports cache files (generated at runtime)
+reports/precomputed_scores.bak
+reports/quotes_cache.json
+reports/scores_history.json
+
+# Test / debug scripts
+analyze_dashboard.py
+debug_dashboard.py
+find_routes.py
+fix_access_route.py
+fix_data_freshness.py
+fix_final.py
+fix_slice.py
+fix_symbol_deep_dive.py
+integration_test.py
+new_endpoints.py
+test_render_api.py
+
+# Documentation drafts
+DEPLOYMENT.md
+IMPLEMENTATION_SUMMARY.md
+STATUS_REPORT_2309.md
+updata_3009.md
+
+# Web module additions
+web/nse_api.py
+web/requirements.txt
+
+# Scripts
+scripts/refresh_market_data.py
+
+# Config additions
+config/pricing.yaml
+
+# Source additions
+src/data/nse_loader.py

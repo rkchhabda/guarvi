@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Methodology | Guarvi</title>
+  <meta name="description" content="Guarvi's research methodology: data sources, factor models, scoring methodology, backtesting assumptions and limitations." />
+  <link rel="canonical" href="https://guarvi.onrender.com/methodology" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+</head>
+<body>
+  <header class="header" role="banner">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="Guarvi Home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span class="brand-name">Guarvi</span>
+      </a>
+      <nav class="nav-primary" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/methodology" class="nav-link active">Methodology</a>
+        <a href="/data-sources" class="nav-link">Data Sources</a>
+        <a href="/limitations" class="nav-link">Limitations</a>
+        <a href="/pricing" class="nav-link">Pricing</a>
+      </nav>
+      <div class="header-actions">
+        <a href="/login" class="btn btn-ghost">Sign in</a>
+        <a href="/signup" class="btn btn-primary">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" role="main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <h1 id="page-title" class="hero-title">Methodology</h1>
+          <p class="hero-sub lead">How Guarvi transforms raw market data into explainable research scores</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <section class="section" aria-labelledby="overview-title">
+        <h2 id="overview-title">Overview</h2>
+        <p class="lead">Guarvi applies a systematic, rules-based process to every stock in the NIFTY 100 universe. The methodology is designed to be transparent, repeatable, and grounded in academic research on factor investing.</p>
+        
+        <div class="grid grid-3">
+          <article class="card card-padded">
+            <h3>Universe</h3>
+            <p>NIFTY 100 constituents — approximately 100 large and mid-cap Indian stocks representing ~85% of free-float market cap.</          </article>
+          <article class="card card-padded">
+            <h3>Frequency</h3>
+            <p>Scores recalculated daily after market close using end-of-day data. Live quotes cached for 60 seconds during market hours.</p>
+          </article>
+          <article class="card card-padded">
+            <h3>Approach</h3>
+            <p>Cross-sectional ranking — every metric is ranked across the universe so scores are relative, not absolute. Top decile = 90–100, bottom decile = 10–20.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="factors-title">
+        <h2 id="factors-title">Six Factor Scores</h2>
+        <p>Each stock receives a 0–100 score across six dimensions. The overall score is a weighted blend.</p>
+        
+        <div class="grid grid-3">
+          <article class="card card-padded">
+            <h3>Quality (20%)</h3>
+            <p>Profitability (ROE, ROCE), earnings stability, balance sheet strength, cash flow quality. Higher = more resilient business.</p>
+          </article>
+          <article class="card card-padded">
+            <h3>Growth (15%)</h3>
+            <p>Revenue & earnings trajectory, reinvestment rate, earnings acceleration. Higher = stronger growth trajectory.</p>
+          </article>
+          <article class="card card-padded">
+            <h3>Valuation (15%)</h3>
+            <p>Price vs fundamentals (P/E, P/B), historical percentile, peer comparison. Higher = cheaper relative to history/peers.</p>
+          </article>
+          <article class="card card-padded">
+            <h3>Momentum (15%)</h3>
+            <p>Multi-horizon returns (5/10/20-day), relative strength vs universe, volume confirmation, OBV trend.</p>
+          </article>
+          <article class="card card-padded">
+            <h3>Risk (10%)</h3>
+            <p>Realized volatility (20/50-day), ATR/close ratio, drawdown history, leverage. Higher = lower risk.</p>
+          </article>
+          <article class="card card-padded">
+            <h3>AI Model (25%)</h3>
+            <p>XGBoost classifier (150 trees, depth 4, lr 0.05) trained walk-forward. Outputs P(UP) probability for next session.</p>
+          </article>
+        </div>
+
+        <h3>Overall Score Calculation</h3>
+        <p class="lead">Overall = 0.25×Quality + 0.20×Technical + 0.15×Momentum + 0.15×Fundamental + 0.15×Valuation + 0.10×Risk</p>
+        <p>Technical score combines trend positioning (SMA/EMA), RSI, MACD, ADX, Bollinger Bands, and golden crosses.</p>
+      </section>
+
+      <section class="section" aria-labelledby="ai-title">
+        <h2 id="ai-title">AI Explanation Layer</h2>
+        <p>The AI layer receives structured factor scores and metrics — it never invents financial data. Explanations are generated from:</p>
+        <ul class="feature-list">
+          <li>Factor scores and their component metrics</li>
+          <li>Cross-sectional percentile ranks</li>
+          <li>Recent price/volume behavior vs history</li>
+          <li>Cross-sectional context (sector, relative strength)</li>
+        </ul>
+        <p class="lead">Every explanation bullet is traceable to a structured input. If AI generation fails, the underlying factor scores are shown instead.</p>
+      </section>
+
+      <section class="section" aria-labelledby="thesis-title">
+        <h2 id="thesis-title">Thesis Invalidation Conditions</h2>
+        <p>Guarvi monitors for conditions that would invalidate the research thesis:</p>
+        <ul class="feature-list">
+          <li>Two consecutive quarters of margin contraction</li>
+          <li>Debt-to-equity moves above strategy threshold</li>
+          <li>Promoter pledge increases</li>
+          <li>Operating cash flow materially deteriorates</li>
+          <li>Score falls below strategy qualification threshold</li>
+          <li>Price momentum no longer meets strategy rule</li>
+        </ul>
+        <p class="lead">Conditions are based on configured rules and data — not arbitrary text.</p>
+      </section>
+
+      <section class="section" aria-labelledby="backtesting-title">
+        <h2 id="backtesting-title">Backtesting Methodology</h2>
+        <ul class="feature-list">
+          <li><strong>Walk-forward expanding window</strong> — no lookahead bias, models retrained at each step</li>
+          <li><strong>Transaction costs included</strong> — brokerage, STT, exchange fees, SEBI fees, stamp duty, slippage</li>
+          <li><strong>No dividends</strong> — conservative assumption</li>
+          <li><strong>Survivorship bias</strong> — universe is point-in-time NIFTY 100 constituents</li>
+          <li><strong>In-sample / Out-of-sample</strong> — expanding window with clear separation</li>
+          <li><strong>Metrics reported</strong> — CAGR, max drawdown, Sharpe, hit rate, turnover, edge vs naive benchmark</li>
+        </ul>
+      </section>
+
+      <section class="section" aria-labelledby="disclaimers-title">
+        <h2 id="disclaimers-title">Important Disclaimers</h2>
+        <div class="banner warn">
+          <strong>Guarvi is a research and analytics platform.</strong> Market investments are subject to risk. Model scores, shortlists and alerts are based on historical and currently available data and may change when new information is received. They do not guarantee future returns.
+        </div>
+        <ul class="feature-list">
+          <li>Not SEBI-registered investment advice</li>
+          <li>Model edge is small (~2 bps/day gross); not profitable net of Indian retail costs</li>
+          <li>Naive equal-weight NIFTY 100 has historically been the better strategy on holdout periods</li>
+          <li>Scores may change when new information is received</li>
+          <li>Always verify critical data from official sources before making financial decisions</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="footer" role="contentinfo">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">G</span>
+      <span class="brand-name">Guarvi</span>
+    </div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <div class="footer-col"><h4>Product</h4><a href="/">Home</a><a href="/shortlist">Shortlist</a><a href="/strategies">Strategies</a><a href="/pricing">Pricing</a></div>
+      <div class="footer-col"><h4>Research</h4><a href="/methodology">Methodology</a><a href="/data-sources">Data Sources</a><a href="/limitations">Limitations</a><a href="/backtests">Backtests</a></div>
+      <div class="footer-col"><h4>Legal</h4><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/refunds">Refund Policy</a><a href="/grievances">Grievance Contact</a></div>
+    </nav>
+    <div class="footer-bottom">
+      <p class="copyright">© 2026 Guarvi. All rights reserved.</p>
+      <p class="disclaimer-footer">Research/education tool only. Not SEBI-registered investment advice.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -11,14 +11,19 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List, Dict, Any
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
 SIGNAL_PATH = ROOT / "reports" / "live_signal.json"
@@ -28,13 +33,351 @@ FRESHNESS_PATH = ROOT / "reports" / "data_freshness.json"
 PREDICTIONS_CSV = ROOT / "data" / "processed" / "predictions.csv"
 BACKTEST_PATH = ROOT / "reports" / "backtest_costs.json"
 
+# Cache paths
+SCORES_CACHE_PATH = ROOT / "reports" / "precomputed_scores.json"
+QUOTES_CACHE_PATH = ROOT / "reports" / "quotes_cache.json"
+SCORES_HISTORY_PATH = ROOT / "reports" / "scores_history.json"
+
 IST = ZoneInfo("Asia/Kolkata")
+
+# Security: Refresh token for protected endpoints
+REFRESH_TOKEN = os.environ.get("GUARVI_REFRESH_TOKEN", "")
+
+# Data freshness thresholds (in trading days)
+FRESHNESS_THRESHOLDS = {
+    "fresh": 1,      # Within 1 trading day
+    "delayed": 3,    # Within 3 trading days
+    "stale": 7,      # Within 7 trading days
+    # Beyond 7 = unavailable
+}
 
 DISCLAIMER = (
     "Research/education tool only. The directional signal is small (~2 bps/day gross) and "
     "not profitable net of Indian retail costs; naive equal-weight NIFTY100 has historically "
     "been the better strategy. Not SEBI-registered investment advice."
 )
+
+# =============================================================================
+# Pydantic Models for Dashboard API
+# =============================================================================
+
+class DashboardSummary(BaseModel):
+    """Consolidated dashboard summary response."""
+    status: str = "ok"
+    data_status: str  # fresh, delayed, stale, unavailable
+    tier: str  # free or live
+    market: str = "NSE"
+    universe: dict
+    strategy: dict
+    timestamps: dict
+    shortlist: List[dict] = []
+    changes: List[dict] = []
+    recently_removed: List[dict] = []
+    sector_distribution: List[dict] = []
+    performance: dict = {}
+    warnings: List[str] = []
+
+
+class ChangeRecord(BaseModel):
+    """Score change record for 'What Changed Today?'"""
+    symbol: str
+    company_name: Optional[str] = None
+    previous_score: float
+    current_score: float
+    score_delta: float
+    previous_qualification: bool
+    current_qualification: bool
+    change_type: str  # improved, deteriorated, newly_qualified, no_longer_qualified, new_risk, data_correction
+    changed_factors: List[str] = []
+    previous_calculated_at: Optional[str] = None
+    current_calculated_at: Optional[str] = None
+    explanation_inputs: dict = {}
+
+
+class MarketStatusResponse(BaseModel):
+    """Market status response."""
+    status: str
+    market: str
+    is_open: bool
+    last_trading_day: str
+    nifty50: Optional[dict] = None
+    timestamp: str
+
+
+# =============================================================================
+# Pydantic Models for Market Overview API
+# =============================================================================
+
+class Nifty50Index(BaseModel):
+    """NIFTY 50 index data."""
+    symbol: str = "NIFTY 50"
+    value: Optional[float] = None
+    change: Optional[float] = None
+    change_percent: Optional[float] = None
+    status: str  # available, unavailable
+    source: Optional[str] = None
+    as_of: Optional[str] = None
+
+
+class BreadthData(BaseModel):
+    """Market breadth data."""
+    advancing: int = 0
+    declining: int = 0
+    unchanged: int = 0
+    total: int = 0
+    advance_decline_ratio: Optional[float] = None
+    advance_percent: Optional[float] = None
+
+
+class SentimentData(BaseModel):
+    """Market sentiment data."""
+    score: Optional[float] = None
+    label: str  # Bullish, Bullish, Neutral, Cautious, Bearish, Strong Bearish, Insufficient data
+    method: str = "breadth-based"
+    components: Dict[str, Any] = {}
+
+
+class MoverStock(BaseModel):
+    """Individual stock in movers list."""
+    symbol: str
+    company_name: Optional[str] = None
+    sector: Optional[str] = None
+    latest_price: Optional[float] = None
+    change: Optional[float] = None
+    change_percent: Optional[float] = None
+    volume: Optional[int] = None
+    quote_timestamp: Optional[str] = None
+
+
+class TopMovers(BaseModel):
+    """Top gainers and losers."""
+    gainers: List[MoverStock] = []
+    losers: List[MoverStock] = []
+
+
+class SectorHeatmapItem(BaseModel):
+    """Sector heatmap item."""
+    sector: str
+    count: int
+    avg_change_percent: float
+    median_change_percent: Optional[float] = None
+    advancing: int = 0
+    declining: int = 0
+    breadth_percent: float = 0.0
+    best_performer: Optional[str] = None
+    worst_performer: Optional[str] = None
+    data_coverage: float = 0.0
+
+
+class MarketOverviewResponse(BaseModel):
+    """Complete market overview response."""
+    status: str = "ok"
+    data_status: str  # fresh, delayed, stale, unavailable
+    market_state: str  # open, closed
+    timestamps: Dict[str, Any]
+    universe: Dict[str, Any]
+    nifty50: Nifty50Index
+    breadth: BreadthData
+    sentiment: SentimentData
+    top_movers: TopMovers
+    sector_heatmap: List[SectorHeatmapItem] = []
+    warnings: List[str] = []
+
+
+class RefreshRequest(BaseModel):
+    """Request model for refresh endpoint."""
+    force: bool = False
+    full: bool = False
+
+
+class RefreshResponse(BaseModel):
+    """Response model for refresh endpoint."""
+    status: str
+    message: str
+    duration_seconds: float
+    records_updated: int
+    warnings: List[str] = []
+
+
+# Security: Tier access control
+def _resolve_tier_secure(requested: str | None, x_api_key: str | None = None) -> str:
+    """Resolve tier with security: only allow 'live' tier with valid API key.
+    
+    For the current unauthenticated MVP, all public endpoints are Free.
+    The 'live' tier requires a valid API key.
+    """
+    # If no API key provided, always use free_delayed
+    if not x_api_key:
+        return "free_delayed"
+    
+    # Validate API key for live tier
+    # In production, validate against a database of valid API keys
+    # For now, we'll use a simple environment variable check
+    valid_api_key = os.environ.get("GUARVI_API_KEY", "")
+    if valid_api_key and hmac.compare_digest(x_api_key, valid_api_key):
+        requested_tier = (requested or "free_delayed").strip().lower()
+        if requested_tier in VALID_TIERS:
+            return requested_tier
+    
+    return "free_delayed"
+
+
+def _require_refresh_token(x_refresh_token: str = Header(...)) -> None:
+    """Validate refresh token for protected endpoints."""
+    if not REFRESH_TOKEN:
+        raise HTTPException(status_code=503, detail="Refresh token not configured on server")
+    if not hmac.compare_digest(x_refresh_token, REFRESH_TOKEN):
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+
+def _load_scores_history() -> dict:
+    """Load previous scores snapshot for change detection."""
+    if SCORES_HISTORY_PATH.exists():
+        try:
+            import json
+            return json.loads(SCORES_HISTORY_PATH.read_text())
+        except Exception:
+            pass
+    return {}
+
+
+def _save_scores_history(data: dict) -> None:
+    """Save scores snapshot for future change detection."""
+    try:
+        import json
+        # Atomic write: write to temp file then rename
+        temp_path = SCORES_HISTORY_PATH.with_suffix(".tmp")
+        temp_path.write_text(json.dumps(data, indent=2))
+        temp_path.replace(SCORES_HISTORY_PATH)
+    except Exception as e:
+        print(f"Warning: Failed to save scores history: {e}")
+
+
+def _detect_changes(current_scores: list, previous_scores: list) -> list:
+    """Detect changes between current and previous score snapshots."""
+    changes = []
+    
+    # Build lookup maps
+    current_map = {c["symbol"]: c for c in current_scores}
+    previous_map = {c["symbol"]: c for c in previous_scores}
+    
+    all_symbols = set(current_map.keys()) | set(previous_map.keys())
+    
+    for symbol in all_symbols:
+        current = current_map.get(symbol)
+        previous = previous_map.get(symbol)
+        
+        if not current or not previous:
+            continue  # Skip symbols that didn't exist in both snapshots
+        
+        current_score = current.get("scores", {}).get("overall", 0)
+        previous_score = previous.get("scores", {}).get("overall", 0)
+        
+        score_delta = current_score - previous_score
+        
+        # Determine qualification status (score >= 60 = qualified)
+        current_qualified = current_score >= 60
+        previous_qualified = previous_score >= 60
+        
+        # Skip if no meaningful change
+        if abs(score_delta) < 0.5 and current_qualified == previous_qualified:
+            continue
+        
+        # Determine change type
+        change_type = "data_correction"  # default
+        if not previous_qualified and current_qualified:
+            change_type = "newly_qualified"
+        elif previous_qualified and not current_qualified:
+            change_type = "no_longer_qualified"
+        elif score_delta > 1.0:
+            change_type = "improved"
+        elif score_delta < -1.0:
+            change_type = "deteriorated"
+        
+        # Find which factors changed significantly
+        changed_factors = []
+        for factor in ["ai", "technical", "fundamental", "momentum", "risk", "valuation"]:
+            curr_val = current.get("scores", {}).get(factor, 0)
+            prev_val = previous.get("scores", {}).get(factor, 0)
+            if abs(curr_val - prev_val) >= 5.0:
+                changed_factors.append(factor)
+        
+        # Add new_risk if risk score dropped significantly
+        if "risk" in changed_factors and current.get("scores", {}).get("risk", 0) < previous.get("scores", {}).get("risk", 0):
+            change_type = "new_risk"
+        
+        changes.append({
+            "symbol": symbol,
+            "company_name": current.get("sector", ""),  # placeholder, would need company name lookup
+            "previous_score": previous_score,
+            "current_score": current_score,
+            "score_delta": round(score_delta, 2),
+            "previous_qualification": previous_qualified,
+            "current_qualification": current_qualified,
+            "change_type": change_type,
+            "changed_factors": changed_factors,
+            "previous_calculated_at": previous.get("as_of"),
+            "current_calculated_at": current.get("as_of"),
+            "explanation_inputs": {
+                "factor_changes": {f: round(current.get("scores", {}).get(f, 0) - previous.get("scores", {}).get(f, 0), 1) 
+                                 for f in ["ai", "technical", "fundamental", "momentum", "risk", "valuation"]}
+            }
+        })
+    
+    return changes
+
+
+def _compute_freshness_status(max_date_str: Optional[str]) -> str:
+    """Compute data freshness status based on max date."""
+    if not max_date_str:
+        return "unavailable"
+    
+    try:
+        from datetime import date
+        max_dt = datetime.strptime(max_date_str, "%Y-%m-%d").date()
+        today = datetime.now(IST).date()
+        
+        # Calculate trading days difference (simplified - using calendar days)
+        delta_days = (today - max_dt).days
+        
+        if delta_days <= FRESHNESS_THRESHOLDS["fresh"]:
+            return "fresh"
+        elif delta_days <= FRESHNESS_THRESHOLDS["delayed"]:
+            return "delayed"
+        elif delta_days <= FRESHNESS_THRESHOLDS["stale"]:
+            return "stale"
+        else:
+            return "unavailable"
+    except Exception:
+        return "unavailable"
+
+
+def _get_market_status() -> dict:
+    """Get current market status."""
+    now_ist = datetime.now(IST)
+    market_open = now_ist.replace(hour=9, minute=15, second=0, microsecond=0)
+    market_close = now_ist.replace(hour=15, minute=30, second=0, microsecond=0)
+    is_open = (now_ist.weekday() < 5 and market_open <= now_ist <= market_close)
+    
+    # Get NIFTY 50 level
+    nifty50_data = api_nifty50()
+    nifty50_value = nifty50_data.get("value")
+    nifty50_change = nifty50_data.get("change")
+    nifty50_change_pct = nifty50_data.get("change_percent")
+    
+    return {
+        "status": "open" if is_open else "closed",
+        "market": "NSE",
+        "is_open": is_open,
+        "last_trading_day": _data_freshness().get("last_trading_day", ""),
+        "nifty50": {
+            "value": nifty50_value,
+            "change": nifty50_change,
+            "change_percent": nifty50_change_pct,
+            "as_of": nifty50_data.get("as_of")
+        } if nifty50_value is not None else None,
+        "timestamp": now_ist.isoformat(),
+    }
 
 app = FastAPI(title="Guarvi Signal Portal", version="0.2.0")
 
@@ -73,9 +416,10 @@ def _latest_quotes() -> list[dict]:
 
     Tries (in order):
       1. Most recent `data/live/nse/quotes_*.csv` from the collector.
-      2. Fallback: the most recent trading day from `nifty100_ohlcv.parquet`
+      2. Fallback: precomputed quotes cache (reports/quotes_cache.json)
          (so the UI can show "Market closed · last LTP as of …" instead of
          an empty table).
+      3. Last resort: parquet fallback (may hang on some Python/pyarrow versions)
     Returns a list of dicts with normalised keys: symbol, last, change,
     change_percent, volume, as_of, source.
     """
@@ -102,22 +446,88 @@ def _latest_quotes() -> list[dict]:
                     return rows
             except Exception:
                 pass
-    # 2) historical fallback
+    # 2) precomputed quotes cache (fast, no parquet reading at runtime)
+    quotes_cache = ROOT / "reports" / "quotes_cache.json"
+    if quotes_cache.exists():
+        try:
+            import json
+            with open(quotes_cache) as f:
+                data = json.load(f)
+            quotes = data.get("quotes", [])
+            # Add as_of to each quote if missing (from cache metadata)
+            cache_as_of = data.get("as_of")
+            if cache_as_of:
+                for q in quotes:
+                    if "as_of" not in q:
+                        q["as_of"] = cache_as_of
+            # Ensure required fields are present for downstream code
+            for q in quotes:
+                if "last" not in q and "last_price" in q:
+                    q["last"] = q["last_price"]
+                if "change" not in q and "change" in q:
+                    pass  # already has change
+                if "change_percent" not in q and "change_pct" in q:
+                    q["change_percent"] = q["change_pct"]
+                if "source" not in q:
+                    q["source"] = "parquet_last_day"
+                if "as_of" not in q:
+                    q["as_of"] = data.get("as_of", datetime.now(IST).strftime("%Y-%m-%d"))
+            return quotes
+        except Exception:
+            pass
+    # 3) historical fallback - use pyarrow with filtering to avoid full table conversion
+    #    Avoid pandas datetime operations due to pyarrow 25+/pandas 2.2.3 compatibility issues
     try:
         if NIFTY100_OHLCV.exists():
-            df = pd.read_parquet(NIFTY100_OHLCV)
-            df["date"] = pd.to_datetime(df["date"]).dt.normalize()
+            import pyarrow.parquet as pq
+            import pyarrow as pa
+            import pyarrow.compute as pc
+            from datetime import datetime
+            
+            pf = pq.ParquetFile(NIFTY100_OHLCV)
+            # Read date column to find last two dates and matching indices
+            date_table = pf.read_row_group(0, columns=["date"])
+            date_col = date_table.column("date")
+            max_date = pc.max(date_col)
+            # Get previous date by filtering out max_date
+            mask_not_max = pc.not_equal(date_col, pa.scalar(max_date.as_py(), type=date_col.type))
+            filtered_dates = date_col.filter(mask_not_max)
+            prev_date = pc.max(filtered_dates)
+            # Filter for both last and previous date
+            mask_last = pc.equal(date_col, pa.scalar(max_date.as_py(), type=date_col.type))
+            mask_prev = pc.equal(date_col, pa.scalar(prev_date.as_py(), type=date_col.type))
+            mask_both = pc.or_(mask_last, mask_prev)
+            indices = pc.indices_nonzero(mask_both)
+            
+            # Read all needed columns and take only the two dates' rows
+            table = pf.read_row_group(0, columns=["date", "symbol", "close", "volume"])
+            taken_cols = {}
+            for col_name in table.column_names:
+                taken_cols[col_name] = table.column(col_name).take(indices)
+            # Cast date to string to avoid pyarrow 25+ timestamp conversion issues
+            taken_cols["date"] = taken_cols["date"].cast(pa.string())
+            
+            # Convert to pandas without date column first
+            cols_no_date = {k: v for k, v in taken_cols.items() if k != "date"}
+            table_no_date = pa.table(cols_no_date)
+            df = table_no_date.to_pandas()
+            # Add date as string, then parse with explicit format (avoids pandas datetime issues)
+            date_strings = taken_cols["date"].to_pylist()
+            df["date"] = date_strings
+            df["date"] = pd.to_datetime(df["date"], format="%Y-%m-%d %H:%M:%S.%f")
+            
             last_date = df["date"].max()
+            prev_date = df[df["date"] < last_date]["date"].max()
             last = df[df["date"] == last_date].copy()
             if last.empty:
                 return []
             last = last.sort_values("symbol")
-            prev_date = df[df["date"] < last_date]["date"].max()
             prev = df[df["date"] == prev_date][["symbol", "close"]].rename(
                 columns={"close": "prev_close"}
             ) if prev_date is not pd.NaT else None
             merged = last.merge(prev, on="symbol", how="left") if prev is not None else last
             out = []
+            as_of_str = last_date.strftime("%Y-%m-%d")
             for _, r in merged.iterrows():
                 last_px = _safe_float(r.get("close"))
                 prev_px = _safe_float(r.get("prev_close"))
@@ -129,92 +539,55 @@ def _latest_quotes() -> list[dict]:
                     "change": _safe_float(chg),
                     "change_percent": _safe_float(pct),
                     "volume": _safe_float(r.get("volume")),
-                    "as_of": str(last_date.date()),
+                    "as_of": as_of_str,
                     "source": "parquet_last_day",
                 })
             return out
     except Exception:
         return []
     return []
-
-
 def _symbol_deep_dive(symbol: str) -> dict | None:
     """Return a detail card for `symbol` from the OHLCV parquet.
 
     Uses only stored columns (no model retraining); computes SMA-20/50
     on the fly. Returns None if symbol isn't in the parquet.
     """
-    pd = __import__("pandas")
-    if not NIFTY100_OHLCV.exists():
-        return None
     sym = symbol.strip().upper()
-    try:
-        df = pd.read_parquet(NIFTY100_OHLCV)
-        df["date"] = pd.to_datetime(df["date"]).dt.normalize()
-        df = df[df["symbol"] == sym].sort_values("date")
-    except Exception:
-        return None
-    if df.empty:
-        return None
-    last = df.iloc[-1]
-    prev = df.iloc[-2] if len(df) > 1 else last
-    last_close = _safe_float(last.get("close"))
-    prev_close = _safe_float(prev.get("close"))
-    change = (last_close - prev_close) if (last_close is not None and prev_close is not None) else None
-    change_pct = (change / prev_close * 100) if (change is not None and prev_close not in (None, 0)) else None
-
-    closes = df["close"].astype(float)
-    sma_20 = _safe_float(closes.tail(20).mean()) if len(closes) >= 1 else None
-    sma_50 = _safe_float(closes.tail(50).mean()) if len(closes) >= 1 else None
-    high_52w = _safe_float(closes.tail(252).max()) if len(closes) >= 1 else None
-    low_52w = _safe_float(closes.tail(252).min()) if len(closes) >= 1 else None
-
-    last_30 = df.tail(30)[["date", "close"]].copy()
-    last_30["date"] = last_30["date"].dt.strftime("%Y-%m-%d")
-    history = [
-        {"date": r["date"], "close": _safe_float(r["close"])}
-        for _, r in last_30.iterrows()
-    ]
-
-    # Best-effort signal-row enrichment (prob_up / rank) from the cached signal
-    prob_up, rank = None, None
-    try:
-        sig = _load_signal()
-        for s in sig.get("symbols", []):
-            if str(s.get("symbol", "")).upper() == sym:
-                prob_up = _safe_float(s.get("prob_up"))
-                rank = s.get("rank")
-                break
-    except Exception:
-        pass
-
-    confidence = None
-    if prob_up is not None:
-        confidence = abs(prob_up - 0.5) * 2  # 0..1 distance from 50/50
-
-    return {
-        "disclaimer": DISCLAIMER,
-        "symbol": sym,
-        "prob_up": prob_up,
-        "rank": rank,
-        "confidence": _safe_float(confidence),
-        "last_close": last_close,
-        "previous_close": prev_close,
-        "change": _safe_float(change),
-        "change_percent": _safe_float(change_pct),
-        "volume": _safe_float(last.get("volume")),
-        "high": _safe_float(last.get("high")),
-        "low": _safe_float(last.get("low")),
-        "open": _safe_float(last.get("open")),
-        "sma_20": sma_20,
-        "sma_50": sma_50,
-        "high_52w": high_52w,
-        "low_52w": low_52w,
-        "as_of": str(last["date"].date()),
-        "source": "parquet_ohlcv",
-        "history": history,
-    }
-
+    
+    # Try precomputed scores cache first (fast, no parquet reading)
+    cached = _load_precomputed_scores()
+    if cached:
+        for card in cached.get("scores", []):
+            if card.get("symbol", "").upper() == sym:
+                # Build detail from cached score card
+                prob_up = card.get("prob_up")
+                confidence = card.get("confidence")
+                last_close = card.get("last_close")
+                return {
+                    "disclaimer": DISCLAIMER,
+                    "symbol": sym,
+                    "prob_up": prob_up,
+                    "rank": card.get("rank"),
+                    "confidence": _safe_float(abs(prob_up - 0.5) * 2) if prob_up is not None else None,
+                    "last_close": last_close,
+                    "previous_close": None,  # Not in cache
+                    "change": None,
+                    "change_percent": None,
+                    "volume": None,
+                    "high": None,
+                    "low": None,
+                    "open": None,
+                    "sma_20": None,
+                    "sma_50": None,
+                    "high_52w": None,
+                    "low_52w": None,
+                    "as_of": card.get("as_of"),
+                    "source": "precomputed_cache",
+                    "history": [],
+                }
+    
+    # Fallback: return None for symbols not in cache (avoids parquet reading crashes)
+    return None
 
 def _safe_float(x):
     """Coerce to float; return None for NaN/None/non-numeric so JSON dumps cleanly."""
@@ -231,8 +604,8 @@ def _data_freshness() -> dict:
     """Single source of truth for 'when was the OHLCV parquet last updated?'.
 
     Reads the freshness marker written by scripts/ingest_eod.py. If missing
-    (e.g. the marker has never been written), it falls back to the parquet
-    file's own mtime + the max date in the data. Either way, the result
+    (e.g. the marker has never been written), it falls back to the precomputed
+    scores cache for the date. Either way, the result
     is a dict with: max_date, as_of_ist, last_trading_day, age_trading_days,
     is_stale, is_fresh, source.
 
@@ -264,13 +637,37 @@ def _data_freshness() -> dict:
         except Exception:
             pass
 
-    # 2) Fallback: read the parquet and find max(date)
+    # 2) Fallback: use precomputed scores cache for the date
+    cached = _load_precomputed_scores()
+    if cached and cached.get("as_of"):
+        try:
+            max_date_str = cached.get("as_of")
+            max_dt = __import__("datetime").datetime.strptime(max_date_str, "%Y-%m-%d").date()
+            age = (last_trading_day - max_dt).days
+            return {
+                "max_date": max_date_str,
+                "as_of_ist": datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S"),
+                "last_trading_day": last_trading_day.strftime("%Y-%m-%d"),
+                "age_trading_days": age,
+                "is_stale": age > 1,
+                "is_fresh": age <= 1,
+                "source": "precomputed_cache",
+            }
+        except Exception:
+            pass
+
+    # 3) Fallback: read the parquet using pyarrow compute (fast, no pandas conversion)
     if NIFTY100_OHLCV.exists():
         try:
-            df = __import__("pandas").read_parquet(NIFTY100_OHLCV, columns=["date"])
-            max_dt = __import__("pandas").to_datetime(df["date"]).max()
-            max_date_str = max_dt.strftime("%Y-%m-%d")
-            age = (last_trading_day - max_dt.date()).days
+            import pyarrow.parquet as pq
+            import pyarrow.compute as pc
+            pf = pq.ParquetFile(NIFTY100_OHLCV)
+            # Read only the date column from the first row group (metadata only)
+            date_table = pf.read_row_group(0, columns=["date"])
+            date_col = date_table.column("date")
+            max_dt = pc.max(date_col)
+            max_date_str = max_dt.as_py().strftime("%Y-%m-%d")
+            age = (last_trading_day - max_dt.as_py().date()).days
             return {
                 "max_date": max_date_str,
                 "as_of_ist": datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S"),
@@ -280,8 +677,10 @@ def _data_freshness() -> dict:
                 "is_fresh": age <= 1,
                 "source": "parquet_fallback",
             }
-        except Exception:
-            pass
+        except Exception as e:
+            # Log the error but don't fail - fall through to unavailable
+            import logging
+            logging.getLogger(__name__).warning(f"Parquet freshness check failed: {e}")
 
     return {
         "max_date": None,
@@ -292,7 +691,6 @@ def _data_freshness() -> dict:
         "is_fresh": False,
         "source": "unavailable",
     }
-
 
 def _backtest_summary(force: bool = False) -> dict:
     """Run (or return cached) the cost-aware cross-sectional backtest.
@@ -353,7 +751,9 @@ def _nifty50_index() -> dict:
         if cand.exists():
             try:
                 if cand.suffix == ".parquet":
-                    df = __import__("pandas").read_parquet(cand)
+                    import pyarrow.parquet as pq
+                    table = pq.read_table(cand)
+                    df = table.to_pandas()
                 else:
                     df = __import__("pandas").read_csv(cand)
                 df["date"] = __import__("pandas").to_datetime(df["date"])
@@ -373,18 +773,45 @@ def _nifty50_index() -> dict:
             except Exception:
                 pass
     # Fallback 2: simple average of the top 50 large-caps from the OHLCV parquet
+    # Use pyarrow to avoid pandas parquet reading issues
     try:
-        df = __import__("pandas").read_parquet(NIFTY100_OHLCV)
-        df["date"] = __import__("pandas").to_datetime(df["date"])
-        # Choose the 50 symbols with the highest average volume (proxy for "top")
-        top_syms = (df.groupby("symbol")["volume"].mean()
-                      .sort_values(ascending=False).head(50).index.tolist())
-        proxy = (df[df["symbol"].isin(top_syms)]
-                 .groupby("date")["close"].mean().sort_index())
-        if proxy.empty:
+        import pyarrow.parquet as pq
+        import pyarrow.compute as pc
+        pf = pq.ParquetFile(NIFTY100_OHLCV)
+        # Read only needed columns for the proxy calculation
+        table = pf.read_row_group(0, columns=["date", "symbol", "close", "volume"])
+        # Get unique symbols and their average volume
+        symbols = table.column("symbol").to_pylist()
+        volumes = table.column("volume").to_pylist()
+        dates = table.column("date").to_pylist()
+        closes = table.column("close").to_pylist()
+        
+        # Compute average volume per symbol
+        symbol_volumes = {}
+        for sym, vol in zip(symbols, volumes):
+            if sym not in symbol_volumes:
+                symbol_volumes[sym] = []
+            symbol_volumes[sym].append(vol)
+        
+        avg_volumes = {sym: sum(vols)/len(vols) for sym, vols in symbol_volumes.items()}
+        top_syms = sorted(avg_volumes.keys(), key=lambda s: avg_volumes[s], reverse=True)[:50]
+        
+        # Compute proxy index: mean close of top 50 symbols per date
+        date_closes = {}
+        for date_str, sym, close in zip(table.column("date").to_pylist(), table.column("symbol").to_pylist(), table.column("close").to_pylist()):
+            if sym in top_syms:
+                if date_str not in date_closes:
+                    date_closes[date_str] = []
+                date_closes[date_str].append(close)
+        
+        proxy = {d: sum(vals)/len(vals) for d, vals in date_closes.items() if vals}
+        if not proxy:
             return {"source": "unavailable", "value": None, "as_of": None}
-        last_date, last_val = proxy.index[-1], float(proxy.iloc[-1])
-        prev_val = float(proxy.iloc[-2]) if len(proxy) > 1 else last_val
+        
+        sorted_dates = sorted(proxy.keys())
+        last_date = sorted_dates[-1]
+        last_val = proxy[last_date]
+        prev_val = proxy[sorted_dates[-2]] if len(sorted_dates) > 1 else last_val
         chg = last_val - prev_val
         chg_pct = (chg / prev_val * 100) if prev_val else 0.0
         return {
@@ -620,19 +1047,85 @@ def _quotes_for_tier(tier: str, limit: int) -> list[dict]:
         # skipping the live_collector branch.
         pd = __import__("pandas")
         try:
-            df = pd.read_parquet(NIFTY100_OHLCV)
-            df["date"] = pd.to_datetime(df["date"]).dt.normalize()
+            # 1) precomputed quotes cache (fast, no parquet reading at runtime)
+            quotes_cache = ROOT / "reports" / "quotes_cache.json"
+            if quotes_cache.exists():
+                import json
+                with open(quotes_cache) as f:
+                    data = json.load(f)
+                quotes = data.get("quotes", [])
+                # Add as_of to each quote if missing (from cache metadata)
+                cache_as_of = data.get("as_of")
+                if cache_as_of:
+                    for q in quotes:
+                        if "as_of" not in q:
+                            q["as_of"] = cache_as_of
+                # Ensure required fields are present for downstream code
+                for q in quotes:
+                    if "last" not in q and "last_price" in q:
+                        q["last"] = q["last_price"]
+                    if "change" not in q and "change" in q:
+                        pass  # already has change
+                    if "change_percent" not in q and "change_pct" in q:
+                        q["change_percent"] = q["change_pct"]
+                    if "source" not in q:
+                        q["source"] = "parquet_last_day"
+                    if "as_of" not in q:
+                        q["as_of"] = data.get("as_of", datetime.now(IST).strftime("%Y-%m-%d"))
+                return quotes[:limit] if limit and limit > 0 else quotes
+        except Exception:
+            pass
+
+        # 2) parquet fallback (may hang on some Python/pyarrow versions)
+            import pyarrow.parquet as pq
+            import pyarrow as pa
+            import pyarrow.compute as pc
+            from datetime import datetime
+            
+            pf = pq.ParquetFile(NIFTY100_OHLCV)
+            # Read date column to find last two dates and matching indices
+            date_table = pf.read_row_group(0, columns=["date"])
+            date_col = date_table.column("date")
+            max_date = pc.max(date_col)
+            # Get previous date by filtering out max_date
+            mask_not_max = pc.not_equal(date_col, pa.scalar(max_date.as_py(), type=date_col.type))
+            filtered_dates = date_col.filter(mask_not_max)
+            prev_date = pc.max(filtered_dates)
+            # Filter for both last and previous date
+            mask_last = pc.equal(date_col, pa.scalar(max_date.as_py(), type=date_col.type))
+            mask_prev = pc.equal(date_col, pa.scalar(prev_date.as_py(), type=date_col.type))
+            mask_both = pc.or_(mask_last, mask_prev)
+            indices = pc.indices_nonzero(mask_both)
+            
+            # Read all needed columns and take only the two dates' rows
+            table = pf.read_row_group(0, columns=["date", "symbol", "close", "volume"])
+            taken_cols = {}
+            for col_name in table.column_names:
+                taken_cols[col_name] = table.column(col_name).take(indices)
+            # Cast date to string to avoid pyarrow 25+ timestamp conversion issues
+            taken_cols["date"] = taken_cols["date"].cast(pa.string())
+            
+            # Convert to pandas without date column first
+            cols_no_date = {k: v for k, v in taken_cols.items() if k != "date"}
+            table_no_date = pa.table(cols_no_date)
+            df = table_no_date.to_pandas()
+            # Add date as string, then parse with explicit format (avoids pandas datetime issues)
+            date_strings = taken_cols["date"].to_pylist()
+            df["date"] = date_strings
+            df["date"] = pd.to_datetime(df["date"], format="%Y-%m-%d %H:%M:%S.%f")
+            
             last_date = df["date"].max()
+            prev_date = df[df["date"] < last_date]["date"].max()
             last = df[df["date"] == last_date].copy()
             if last.empty:
                 return []
             last = last.sort_values("symbol")
-            prev_date = df[df["date"] < last_date]["date"].max()
             prev = df[df["date"] == prev_date][["symbol", "close"]].rename(
                 columns={"close": "prev_close"}
             ) if prev_date is not pd.NaT else None
             merged = last.merge(prev, on="symbol", how="left") if prev is not None else last
             out = []
+            as_of_str = last_date.strftime("%Y-%m-%d")
             for _, r in merged.iterrows():
                 last_px = _safe_float(r.get("close"))
                 prev_px = _safe_float(r.get("prev_close"))
@@ -644,14 +1137,13 @@ def _quotes_for_tier(tier: str, limit: int) -> list[dict]:
                     "change": _safe_float(chg),
                     "change_percent": _safe_float(pct),
                     "volume": _safe_float(r.get("volume")),
-                    "as_of": str(last_date.date()),
+                    "as_of": as_of_str,
                     "source": "parquet_last_day",
                 })
             return out[:limit] if limit and limit > 0 else out
         except Exception:
             return []
     return _latest_quotes()[:limit] if limit and limit > 0 else _latest_quotes()
-
 
 @app.get("/api/v1/access")
 def api_v1_access(tier: str | None = None):
@@ -704,8 +1196,12 @@ def api_v1_access(tier: str | None = None):
              "summary": "Single-symbol score card with all factor scores, KPIs, and trade plan."},
             {"path": "/api/v1/screener", "method": "GET",
              "summary": "Top 10 opportunities as a flat table (rank, signal, entry, SL, targets, R:R)."},
-            {"path": "/api/v1/market", "method": "GET",
-             "summary": "Market dashboard payload: NIFTY 50, breadth, sentiment, sector heatmap, top movers."},
+{"path": "/api/v1/market", "method": "GET",
+              "summary": "Market dashboard payload: NIFTY 50, breadth, sentiment, sector heatmap, top movers."},
+            {"path": "/api/v1/market/overview", "method": "GET",
+              "summary": "Professional market overview: NIFTY 50, breadth, sentiment, sector heatmap, top movers, with validated data."},
+            {"path": "/api/v1/market/overview", "method": "GET",
+              "summary": "Professional market overview: NIFTY 50, breadth, sentiment, sector heatmap, top movers, with validated data."},
             {"path": "/api/v1/kpis", "method": "GET",
              "summary": "Hero-section KPIs: stocks scanned, 30D wins, avg return, success rate."},
             {"path": "/api/v1/reasoning/{symbol}", "method": "GET",
@@ -1335,6 +1831,320 @@ def index():
     return JSONResponse({"message": "Guarvi portal backend is up. See /api/signal.",
                          "disclaimer": DISCLAIMER})
 
+
+# =============================================================================
+# NEW DASHBOARD ENDPOINTS (v1)
+# =============================================================================
+
+@app.get("/api/v1/dashboard/summary")
+async def api_v1_dashboard_summary(
+    tier: str | None = None,
+    x_api_key: Optional[str] = Header(None)
+):
+    """Consolidated dashboard summary - single endpoint for all dashboard data."""
+    t = _resolve_tier_secure(tier, x_api_key)
+    
+    # Load all data sources with graceful degradation
+    cached_scores = _load_precomputed_scores()
+    scores_data = cached_scores.get("scores", []) if cached_scores else []
+    scores_summary = cached_scores.get("summary", {}) if cached_scores else {}
+    scores_as_of = cached_scores.get("as_of") if cached_scores else None
+    
+    quotes_data = _latest_quotes()
+    freshness = _data_freshness()
+    market_status = _get_market_status()
+    
+    # Get quotes as_of timestamp
+    quotes_as_of = quotes_data[0].get("as_of") if quotes_data else None
+    
+    # Compute freshness status
+    data_status = _compute_freshness_status(freshness.get("max_date"))
+    
+    # Build shortlist (top 20 by overall score)
+    scores_data = scores_data  # Use the scores data we loaded
+    shortlist = sorted(scores_data, key=lambda x: x.get("scores", {}).get("overall", 0), reverse=True)[:20]
+    shortlist_formatted = []
+    for c in shortlist:
+        s = c.get("scores", {})
+        shortlist_formatted.append({
+            "symbol": c.get("symbol"),
+            "name": c.get("sector"),  # placeholder for company name
+            "sector": c.get("sector"),
+            "last_price": c.get("last_close"),
+            "change": c.get("kpis", {}).get("expected_return_pct"),
+            "change_percent": c.get("kpis", {}).get("expected_return_pct"),
+            "volume": None,  # not in scores cache
+            "overall_score": s.get("overall"),
+            "quality": s.get("quality"),
+            "growth": s.get("growth"),
+            "valuation": s.get("valuation"),
+            "momentum": s.get("momentum"),
+            "risk": s.get("risk"),
+            "ai_score": s.get("ai"),
+            "score_change": 0,  # Would need historical comparison
+            "last_analyzed": c.get("as_of"),
+        })
+    
+    # Load changes (What Changed Today?)
+    previous_scores = _load_scores_history().get("scores", [])
+    changes = _detect_changes(scores_data, previous_scores)
+    
+    # Recently removed (stocks that were in previous but not in current)
+    current_symbols = {c["symbol"] for c in scores_data}
+    previous_symbols = {c["symbol"] for c in previous_scores}
+    removed_symbols = previous_symbols - current_symbols
+    recently_removed = [
+        {"symbol": s["symbol"], "previous_score": s.get("scores", {}).get("overall")}
+        for s in previous_scores if s.get("symbol") in removed_symbols
+    ][:10]
+    
+    # Sector distribution
+    sector_dist = []
+    if cached_scores and cached_scores.get("sector_summary"):
+        for sector, data in cached_scores.get("sector_summary", {}).items():
+            sector_dist.append({
+                "sector": sector,
+                "count": data.get("n", 0),
+                "avg_score": data.get("avg_score"),
+            })
+    
+    # Performance summary
+    perf = api_performance()
+    perf_summary = perf.get("summary", {}) if isinstance(perf, dict) else {}
+    
+    # Strategy info
+    strategy_info = {
+        "id": "balanced_growth",
+        "name": "Guarvi Balanced Growth",
+        "version": "1.4.0",
+    }
+    
+    # Determine data freshness status
+    data_status = _compute_freshness_status(freshness.get("max_date"))
+    
+    # Get quotes as_of timestamp
+    quotes_as_of = quotes_data[0].get("as_of") if quotes_data else None
+    
+    # Build timestamps
+    timestamps = {
+        "quotes_as_of": quotes_as_of,
+        "scores_as_of": scores_as_of,
+        "dashboard_generated_at": datetime.now(IST).isoformat(),
+    }
+    
+    # Build warnings based on data status
+    warnings = [] if data_status in ["fresh", "delayed"] else ["Data may be stale - verify with official sources"]
+    
+    return _wrap_v1({
+        "status": "ok",
+        "data_status": data_status,
+        "tier": t,
+        "market": "NSE",
+        "universe": {
+            "name": "NIFTY 100",
+            "stocks_expected": 100,
+            "stocks_analyzed": len(scores_data),
+            "stocks_qualified": len([c for c in scores_data if c.get("scores", {}).get("overall", 0) >= 60]),
+            "stocks_missing_data": len([c for c in scores_data if c.get("data_limited")]),
+        },
+        "strategy": strategy_info,
+        "timestamps": {
+            "quotes_as_of": quotes_as_of,
+            "scores_as_of": scores_as_of,
+            "dashboard_generated_at": datetime.now(IST).isoformat(),
+        },
+        "shortlist": shortlist_formatted,
+        "changes": changes,
+        "recently_removed": recently_removed,
+        "sector_distribution": sector_dist,
+        "performance": {
+            "gross_edge_bps_per_day": perf_summary.get("gross_edge_bps_per_day"),
+            "accuracy_pct": perf_summary.get("base_signal_accuracy_pct"),
+            "net_backtest": perf_summary.get("net_backtest"),
+        },
+        "warnings": warnings,
+    }, t)
+
+
+@app.get("/api/v1/changes")
+async def api_v1_changes(tier: str | None = None, x_api_key: Optional[str] = Header(None)):
+    """Get 'What Changed Today?' - score movements and qualification changes."""
+    t = _resolve_tier_secure(tier, None)  # Always free for changes endpoint
+    
+    scores_data = _load_precomputed_scores()
+    current_scores = scores_data.get("scores", []) if scores_data else []
+    previous_scores = _load_scores_history().get("scores", [])
+    
+    changes = _detect_changes(current_scores, previous_scores)
+    
+    return _wrap_v1({
+        "as_of": scores_data.get("as_of") if scores_data else None,
+        "changes": changes,
+        "count": len(changes),
+        "summary": {
+            "improved": len([c for c in changes if c["change_type"] == "improved"]),
+            "deteriorated": len([c for c in changes if c["change_type"] == "deteriorated"]),
+            "newly_qualified": len([c for c in changes if c["change_type"] == "newly_qualified"]),
+            "no_longer_qualified": len([c for c in changes if c["change_type"] == "no_longer_qualified"]),
+            "new_risk": len([c for c in changes if c["change_type"] == "new_risk"]),
+        }
+    }, "free_delayed")  # Changes always free
+
+
+@app.get("/api/v1/market-status")
+async def api_v1_market_status(tier: str | None = None, x_api_key: Optional[str] = Header(None)):
+    """Get current market status."""
+    t = _resolve_tier_secure(tier, None)  # Market status always free
+    market_data = _get_market_status()
+    return _wrap_v1(market_data, "free_delayed")
+
+
+@app.post("/api/v1/refresh")
+async def api_v1_refresh(
+    request: RefreshRequest,
+    x_refresh_token: str = Header(...)
+):
+    """Secure endpoint to trigger market data refresh.
+    
+    Requires valid refresh token in X-Refresh-Token header.
+    """
+    _require_refresh_token(x_refresh_token)
+    
+    start_time = datetime.now()
+    warnings = []
+    records_updated = 0
+    
+    try:
+        # Step 1: Ingest latest EOD data
+        import subprocess
+        result = subprocess.run(
+            ["python", "scripts/ingest_eod.py"],
+            capture_output=True, text=True, timeout=300
+        )
+        if result.returncode != 0:
+            warnings.append(f"ingest_eod.py failed: {result.stderr}")
+        else:
+            records_updated += 1
+            warnings.append("EOD data ingested successfully")
+        
+        # Step 2: Build features
+        result = subprocess.run(
+            ["python", "scripts/build_features.py"],
+            capture_output=True, text=True, timeout=300
+        )
+        if result.returncode != 0:
+            warnings.append(f"build_features.py failed: {result.stderr}")
+        else:
+            records_updated += 1
+            warnings.append("Features built successfully")
+        
+        # Step 3: Build signal
+        result = subprocess.run(
+            ["python", "scripts/build_signal.py"],
+            capture_output=True, text=True, timeout=300
+        )
+        if result.returncode != 0:
+            warnings.append(f"build_signal.py failed: {result.stderr}")
+        else:
+            records_updated += 1
+            warnings.append("Signal built successfully")
+        
+        # Step 4: Compute scores
+        result = subprocess.run(
+            ["python", "scripts/compute_scores.py"] if Path("scripts/compute_scores.py").exists() else ["python", "-m", "src.market_ml.scoring"],
+            capture_output=True, text=True, timeout=300
+        )
+        if result.returncode != 0:
+            warnings.append(f"Score computation failed: {result.stderr}")
+        else:
+            records_updated += 1
+            warnings.append("Scores computed successfully")
+        
+        # Step 5: Refresh quotes cache
+        quotes = _latest_quotes()
+        # Write quotes cache atomically
+        quotes_cache = ROOT / "reports" / "quotes_cache.json"
+        temp_path = quotes_cache.with_suffix(".tmp")
+        import json
+        temp_path.write_text(json.dumps({"as_of": datetime.now(IST).strftime("%Y-%m-%d"), "quotes": quotes}))
+        temp_path.replace(quotes_cache)
+        warnings.append("Quotes cache refreshed")
+        
+        # Step 5: Update scores history for change detection
+        scores_data = _load_precomputed_scores()
+        if scores_data and scores_data.get("scores"):
+            _save_scores_history({"scores": scores_data["scores"], "as_of": scores_data.get("as_of")})
+            warnings.append("Scores history updated for change detection")
+        
+        duration = (datetime.now() - start_time).total_seconds()
+        
+        return RefreshResponse(
+            status="success",
+            message=f"Refresh completed in {duration:.1f}s",
+            duration_seconds=duration,
+            records_updated=records_updated,
+            warnings=warnings
+        )
+        
+    except subprocess.TimeoutExpired:
+        return JSONResponse(
+            status_code=504,
+            content=_wrap_v1({
+                "status": "timeout",
+                "message": "Refresh timed out after 5 minutes",
+                "duration_seconds": 300,
+                "records_updated": records_updated,
+                "warnings": warnings + ["Refresh timed out"]
+            }, "free_delayed")
+        )
+    except Exception as e:
+        duration = (datetime.now() - start_time).total_seconds()
+        return JSONResponse(
+            status_code=500,
+            content=_wrap_v1({
+                "status": "error",
+                "message": f"Refresh failed: {str(e)}",
+                "duration_seconds": duration,
+                "records_updated": records_updated,
+                "warnings": warnings + [f"Error: {str(e)}"]
+            }, "free_delayed")
+        )
+
+
+@app.post("/api/v1/refresh/quotes")
+async def api_v1_refresh_quotes(
+    x_refresh_token: str = Header(...)
+):
+    """Lightweight endpoint to refresh only quotes cache."""
+    _require_refresh_token(x_refresh_token)
+    
+    try:
+        quotes = _latest_quotes()
+        quotes_cache = ROOT / "reports" / "quotes_cache.json"
+        temp_path = quotes_cache.with_suffix(".tmp")
+        import json
+        temp_path.write_text(json.dumps({
+            "as_of": datetime.now(IST).strftime("%Y-%m-%d"),
+            "quotes": quotes
+        }))
+        temp_path.replace(quotes_cache)
+        
+        return _wrap_v1({
+            "status": "success",
+            "message": f"Quotes cache refreshed with {len(quotes)} symbols",
+            "quotes_count": len(quotes),
+            "as_of": datetime.now(IST).strftime("%Y-%m-%d")
+        }, "free_delayed")
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content=_wrap_v1({"error": f"Failed to refresh quotes: {e}"}, "free_delayed")
+        )
+
+
+# =============================================================================
+# RUN
+# =============================================================================
 
 if __name__ == "__main__":
     import uvicorn

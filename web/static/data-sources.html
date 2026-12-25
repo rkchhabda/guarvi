@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Data Sources | Guarvi</title>
+  <meta name="description" content="Guarvi's data sources: NSE India for prices and volumes, company filings for fundamentals, and corporate actions." />
+  <link rel="canonical" href="https://guarvi.onrender.com/data-sources" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+</head>
+<body>
+  <header class="header" role="banner">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="Guarvi Home"><span class="brand-mark" aria-hidden="true">G</span><span class="brand-name">Guarvi</span></a>
+      <nav class="nav-primary" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/methodology" class="nav-link">Methodology</a>
+        <a href="/data-sources" class="nav-link active">Data Sources</a>
+        <a href="/limitations" class="nav-link">Limitations</a>
+        <a href="/pricing" class="nav-link">Pricing</a>
+      </nav>
+      <div class="header-actions"><a href="/login" class="btn btn-ghost">Sign in</a><a href="/signup" class="btn btn-primary">Get Started</a></div>
+    </div>
+  </header>
+  <main id="main" role="main">
+    <section class="hero"><div class="container hero-inner"><div class="hero-copy"><h1>Data Sources</h1><p class="hero-sub lead">Transparent about where our data comes from, how often it's updated, and what's not included.</section>
+    <div class="container">
+      <section class="section"><h2>Primary Data Source: NSE India</h2><div class="grid grid-3"><article class="card card-padded"><h3>Equity Prices & Volumes</h3><p>End-of-day OHLCV data for all NIFTY 100 constituents from NSE's official bhavcopy and APIs. Updated daily after market close (typically by 6:30 PM IST).</article><article class="card card-padded"><h3>Corporate Actions</h3><p>Dividends, splits, bonuses, rights issues from NSE corporate announcements. Used for price adjustments and event alerts.</article><article class="card card-padded"><h3>Market Status & Indices</h3><p>Real-time market state (open/closed/pre-open), NIFTY 50 level, advance/decline, sector heatmap from NSE's market status API.</        </div>
+      </section>
+
+      <section class="section"><h2>Secondary Sources</h2><div class="grid grid-3"><article class="card card-padded"><h3>Company Filings (Where Available)</h3><p>Quarterly/annual financial statements from company websites and stock exchange filings. Used for fundamental proxies where available. Not all NIFTY 100 companies have complete data.</article><article class="card card-padded"><h3>Precomputed Scores Cache</h3><p>Factor scores and KPIs computed offline daily and stored as JSON. Serves as primary data source for API to avoid runtime ML dependencies.</        </div>
+      </section>
+
+      <section class="section"><h2>What's NOT in Our Data</h2><div class="grid grid-3"><article class="card card-padded"><h3>Real-time Order Book</h3><p>No Level 2/Level 3 order book data. All analysis uses end-of-day data only.</        <article class="card card-padded"><h3>Intraday Tick Data</h3><p>No minute-level or tick-level data. All technical indicators computed from daily OHLCV.
+        <article class="card card-padded"><h3>Complete Fundamentals</h3><p>PE, EPS, ROE, debt, promoter holding — not available for all NIFTY 100 stocks in current dataset. Factor scores use proxies from price/volume where fundamentals unavailable.
+        </div>
+      </section>
+
+      <section class="section"><h2>Update Schedule</h2><div class="grid grid-3"><article class="card card-padded"><h3>Daily (Post-Market)</h3><p>OHLCV, scores, signals, freshness marker — updated ~6:30 PM IST after NSE publishes bhavcopy.
+        <article class="card card-padded"><h3>Intraday (Market Hours)</h3><p>Live quotes cached for 60 seconds. Market status updated every minute.
+        <article class="card card-padded"><h3>Weekly</h3><p>Strategy rebalancing (where applicable), backtest cache refresh, freshness marker regeneration.
+      </div>
+      </section>
+
+      <section class="section"><h2>Data Freshness & Quality</h2><div class="grid grid-3"><article class="card card-padded"><h3>Freshness Marker</h3><p>Written by ingestion script after successful EOD load. Contains max_date, age in trading days, stale/fresh flags.
+        <article class="card card-padded"><h3>Stale Data Detection</h3><p>Banner shown in UI when data is >1 trading day old. Signals marked as delayed.
+        <article class="card card-padded"><h3>Point-in-Time Integrity</h3><p>Universe is point-in-time NIFTY 100 constituents. No survivorship bias in historical scores.
+      </section>
+    </div>
+  </main>
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><span class="brand-mark" aria-hidden="true">G</span><span class="brand-name">Guarvi</span></div><nav class="footer-nav" aria-label="Footer navigation"><div class="footer-col"><h4>Product</h4><a href="/">Home</a><a href="/shortlist">Shortlist</a><a href="/strategies">Strategies</a><a href="/pricing">Pricing</a></div><div class="footer-col"><h4>Research</h4><a href="/methodology">Methodology</a><a href="/data-sources">Data Sources</a><a href="/limitations">Limitations</a></div><div class="footer-col"><h4>Legal</h4><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/refunds">Refund Policy</a><a href="/grievances">Grievance Contact</a></div></nav><div class="footer-bottom"><p class="copyright">© 2026 Guarvi. All rights reserved.</p><p class="disclaimer-footer">Research/education tool only. Not SEBI-registered investment advice.</    </div></div></footer>
+</body></html>

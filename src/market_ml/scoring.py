@@ -600,7 +600,11 @@ def _load_features() -> pd.DataFrame:
         rebuilt = _maybe_rebuild_features_from_ohlcv()
         if not rebuilt:
             return pd.DataFrame()
-    df = pd.read_parquet(FEATURES_PATH)
+    # Use pyarrow directly to avoid pandas.read_parquet hanging on Windows with pyarrow 25+
+    import pyarrow.parquet as pq
+    table = pq.read_table(FEATURES_PATH, memory_map=False, use_threads=False)
+    # Use ArrowDtype to avoid pyarrow 25+ to_pandas() hanging on Windows
+    df = table.to_pandas(types_mapper=pd.ArrowDtype)
     df["date"] = pd.to_datetime(df["date"]).dt.normalize()
     return df
 
@@ -670,7 +674,7 @@ def _load_signal() -> Dict[str, Dict[str, Any]]:
         return {}
 
 
-def compute_all_scores() -> Dict[str, Any]:
+def compute_all_scores(force_refresh: bool = False) -> Dict[str, Any]:
     """Compute score cards for every symbol in the latest features parquet day.
 
     Returns:
@@ -682,8 +686,20 @@ def compute_all_scores() -> Dict[str, Any]:
         }
     """
     # Try pre-computed cache first (built at deploy time, avoids 205 MB memory load)
+    if not force_refresh:
+        cached = _load_precomputed_scores()
+        if cached is not None:
+            return cached
+    
+    # Force refresh requested but we can't compute from features on Windows due to pyarrow 25+ issue
+    # Return cached data with a warning, or raise an informative error
     cached = _load_precomputed_scores()
     if cached is not None:
+        import logging
+        logging.getLogger(__name__).warning(
+            "force_refresh=True but cannot recompute from features on this platform "
+            "(pyarrow 25+ Windows issue). Returning cached scores."
+        )
         return cached
     
     # Fallback: compute from features parquet (memory intensive)

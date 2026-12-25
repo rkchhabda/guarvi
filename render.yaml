@@ -14,12 +14,12 @@ services:
     name: guarvi-portal
     runtime: python
     plan: free              # Free tier. Sleeps after 15 min idle. Cold start ~30-50s.
-    region: oregon          # Closest free region to India; Singapore is paid-only.
+    region: singapore       # Singapore region for better latency to India
     branch: main
     autoDeploy: true
     buildCommand: "python -m pip install --upgrade pip && python -m pip install -r requirements-render.txt && bash render_build.sh"
     startCommand: "uvicorn web.main:app --host 0.0.0.0 --port $PORT --workers 1"
-    healthCheckPath: "/api/now"
+    healthCheckPath: "/api/v1/now"
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"     # 3.11 has best manylinux wheel coverage for pydantic-core

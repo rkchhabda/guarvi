@@ -18,10 +18,17 @@ provider:
   retry_delay_seconds: 2.0
   timeout_seconds: 30
 
-# Groww API configuration for live data
+# NSE API configuration for live data (using nse library - no auth required)
+nse:
+  enabled: true
+  data_dir: "./nse_data"  # Directory for session/cookie cache
+  server_mode: true       # Use HTTP/2 for server/cloud environments
+  cache_ttl: 60           # Cache TTL in seconds
+
+# Groww API configuration for live data (DISABLED - replaced by NSE)
 # Requires static IP whitelisted in Groww developer portal
 groww:
-  enabled: true
+  enabled: false
   api_key: ""  # Set via environment variable GROWW_API_KEY
   secret: ""   # Set via environment variable GROWW_SECRET
   static_ip: ""  # Your static IP for API access
